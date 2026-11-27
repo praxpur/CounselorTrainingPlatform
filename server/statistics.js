@@ -4,12 +4,6 @@ const { pageQuery, boundedRows, EXPORT_LIMIT } = require('./pagination')
 const DEPARTMENT_EMPTY = '未填写学院/部门'
 const departmentSql = "COALESCE(NULLIF(TRIM(u.department),''),'" + DEPARTMENT_EMPTY + "')"
 const dimensions = ['activity', 'counselor', 'department', 'ranking']
-const labels = {
-  activity: '活动参加情况',
-  counselor: '辅导员参加情况',
-  department: '学院参加情况',
-  ranking: '年度学时排行',
-}
 const statusLabels = {
   approved: '已认定参加',
   pending: '待审核',
@@ -256,107 +250,59 @@ function createStatistics(db) {
       }
     },
     exportSheets(input) {
-      const options = readOptions(input),
-        chosen = selected(options)
-      const groups = boundedRows(
-        db,
-        chosen.sql + orderFor(options.dimension),
-        chosen.args,
-        EXPORT_LIMIT,
-        true,
-      )
-      const detail = recordsQuery(options, chosen)
+      const options = readOptions(input)
+      const base = common({ year: options.year })
       const records = boundedRows(
         db,
-        detail.sql + ' ORDER BY startsAt DESC,title,userId,id',
-        detail.args,
-        EXPORT_LIMIT - groups.length,
+        base.sql + ' SELECT * FROM facts ORDER BY startsAt DESC,title,userId,id',
+        base.args,
+        EXPORT_LIMIT,
         true,
       ).map(recordDto)
-      let identity
-      if (options.dimension === 'activity')
-        identity = [
-          { header: '活动名称', key: 'name', width: 36 },
-          { header: '来源', key: 'sourceLabel', width: 16 },
+      return {
+        filename: options.year + '-活动参加明细.xlsx',
+        sheets: [
           {
-            header: '活动时间（北京时间）',
-            key: 'activityDate',
-            width: 26,
-            style: { numFmt: 'yyyy-mm-dd hh:mm' },
+            name: '活动参加明细',
+            columns: [
+              { header: '工号', key: 'userId', width: 20 },
+              { header: '姓名', key: 'name', width: 18 },
+              { header: '学院 / 部门', key: 'department', width: 28 },
+              { header: '活动名称', key: 'title', width: 36 },
+              { header: '活动来源', key: 'sourceLabel', width: 16 },
+              {
+                header: '活动时间（北京时间）',
+                key: 'activityDate',
+                width: 26,
+                style: { numFmt: 'yyyy-mm-dd hh:mm' },
+              },
+              { header: '地点 / 主办方', key: 'location', width: 28 },
+              { header: '参加状态', key: 'statusLabel', width: 18 },
+              { header: '认定学时', key: 'recognizedHours', width: 16 },
+              {
+                header: '签到时间（北京时间）',
+                key: 'checkInDate',
+                width: 26,
+                style: { numFmt: 'yyyy-mm-dd hh:mm' },
+              },
+              {
+                header: '签退时间（北京时间）',
+                key: 'checkOutDate',
+                width: 26,
+                style: { numFmt: 'yyyy-mm-dd hh:mm' },
+              },
+              { header: '培训经历', key: 'experience', width: 50 },
+              { header: '审核意见', key: 'reviewNote', width: 40 },
+            ],
+            rows: records.map((row) => ({
+              ...row,
+              activityDate: row.startsAt ? new Date(row.startsAt + 28800000) : null,
+              checkInDate: row.checkedInAt ? new Date(row.checkedInAt + 28800000) : null,
+              checkOutDate: row.checkedOutAt ? new Date(row.checkedOutAt + 28800000) : null,
+            })),
           },
-          { header: '地点 / 主办方', key: 'location', width: 28 },
-        ]
-      else if (options.dimension === 'department')
-        identity = [
-          { header: '学院 / 部门', key: 'name', width: 28 },
-          { header: '辅导员人数', key: 'counselorCount', width: 18 },
-        ]
-      else
-        identity = [
-          ...(options.dimension === 'ranking'
-            ? [{ header: '年度排名', key: 'rank', width: 12 }]
-            : []),
-          { header: '工号', key: 'key', width: 20 },
-          { header: '姓名', key: 'name', width: 18 },
-          { header: '学院 / 部门', key: 'department', width: 28 },
-        ]
-      const countColumns = [
-        { header: '报名 / 提交记录数', key: 'recordCount', width: 23 },
-        { header: '已认定参加', key: 'attendedCount', width: 18 },
-        { header: '待认定 / 待审核', key: 'pendingCount', width: 23 },
-        { header: '已驳回', key: 'rejectedCount', width: 14 },
-        { header: '取消记录数', key: 'cancelledCount', width: 18 },
-        { header: '认定学时', key: 'totalHours', width: 16 },
-      ]
-      const sheets = [
-        {
-          name: labels[options.dimension],
-          columns: [...identity, ...countColumns],
-          rows: groups.map((row) => ({
-            ...row,
-            activityDate: row.startsAt ? new Date(row.startsAt + 28800000) : null,
-          })),
-        },
-        {
-          name: '参加明细',
-          columns: [
-            { header: '工号', key: 'userId', width: 20 },
-            { header: '姓名', key: 'name', width: 18 },
-            { header: '学院 / 部门', key: 'department', width: 28 },
-            { header: '活动名称', key: 'title', width: 36 },
-            { header: '活动来源', key: 'sourceLabel', width: 16 },
-            {
-              header: '活动时间（北京时间）',
-              key: 'activityDate',
-              width: 26,
-              style: { numFmt: 'yyyy-mm-dd hh:mm' },
-            },
-            { header: '参加状态', key: 'statusLabel', width: 18 },
-            { header: '认定学时', key: 'recognizedHours', width: 16 },
-            {
-              header: '签到时间（北京时间）',
-              key: 'checkInDate',
-              width: 26,
-              style: { numFmt: 'yyyy-mm-dd hh:mm' },
-            },
-            {
-              header: '签退时间（北京时间）',
-              key: 'checkOutDate',
-              width: 26,
-              style: { numFmt: 'yyyy-mm-dd hh:mm' },
-            },
-            { header: '培训经历', key: 'experience', width: 50 },
-            { header: '审核意见', key: 'reviewNote', width: 40 },
-          ],
-          rows: records.map((row) => ({
-            ...row,
-            activityDate: new Date(row.startsAt + 28800000),
-            checkInDate: row.checkedInAt ? new Date(row.checkedInAt + 28800000) : null,
-            checkOutDate: row.checkedOutAt ? new Date(row.checkedOutAt + 28800000) : null,
-          })),
-        },
-      ]
-      return { filename: options.year + '-' + labels[options.dimension] + '.xlsx', sheets }
+        ],
+      }
     },
   }
 }

@@ -7,7 +7,9 @@
     "node": ">=22.16.0"
   },
   "scripts": {
-    "start": "node --env-file=.env server.js"
+    "start": "node --env-file=.env server.js",
+    "test": "node --test work-records.test.js work-records-http.test.js work-records-production.test.js work-records-ui.test.js work-records-config.test.js work-records-migration.test.js work-records-flow.test.js training-admin-flow.test.js work-records-audit.test.js",
+    "test:load": "node --test work-records-load.test.js"
   },
   "dependencies": {
     "exceljs": "^4.4.0",

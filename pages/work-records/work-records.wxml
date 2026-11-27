@@ -1,0 +1,35 @@
+<view class="page-shell">
+  <navigation-bar title="{{title}}"></navigation-bar>
+  <scroll-view scroll-y class="screen"><view class="container">
+    <view wx:if="{{admin}}" class="card">
+      <view class="filter-heading"><view class="title">筛选记录</view><view class="scope-badge">{{workScope === 'school' ? '全校' : ownDepartment}}</view></view>
+      <view class="filter-hint">查看范围：{{workScope === 'school' ? '全校' : ownDepartment}}</view>
+      <picker range="{{kindOptions}}" bindchange="chooseKind" disabled="{{exporting}}"><view>类型：{{kind === 'dormitory' ? '查宿' : kind === 'room' ? '查寝' : kind === 'class' ? '查课' : '全部'}}</view></picker>
+      <input wx:if="{{workScope === 'school'}}" placeholder="学院/部门" value="{{department}}" data-field="department" bindinput="input" disabled="{{exporting}}" />
+      <input placeholder="辅导员姓名或工号" value="{{q}}" data-field="q" bindinput="input" maxlength="100" disabled="{{exporting}}" />
+      <picker mode="date" value="{{from}}" data-field="from" bindchange="input" disabled="{{exporting}}"><view>开始日期：{{from || '不限'}}</view></picker>
+      <picker mode="date" value="{{to}}" data-field="to" bindchange="input" disabled="{{exporting}}"><view>结束日期：{{to || '不限'}}</view></picker>
+      <view class="filter-actions">
+        <button class="primary" size="mini" bindtap="search" disabled="{{loading || exporting}}">查询</button>
+        <button size="mini" bindtap="reset" disabled="{{loading || exporting}}">重置筛选</button>
+        <button class="export-action" size="mini" bindtap="exportData" loading="{{exporting}}" disabled="{{loading || exporting}}">导出 Excel</button>
+      </view>
+    </view>
+    <button class="primary create-button" wx:if="{{!admin && kind && !errorMessage && !loading}}" bindtap="create"><text class="create-plus">＋</text> 新建记录</button>
+    <view class="card" wx:for="{{rows}}" wx:key="id">
+      <view class="record-heading"><text class="kind-badge">{{item.kindText}}</text><text class="record-date">{{item.timeText}}</text></view>
+      <view class="muted" wx:if="{{admin}}">{{item.name}} · {{item.department}} · {{item.userId}}</view>
+      <view class="line">地点：{{item.location}}（{{item.locationSource === 'location' ? '定位' : '手填'}}）</view>
+      <view class="line">{{item.description}}</view>
+      <proof-files photos-only="{{true}}" files="{{item.files}}"></proof-files>
+      <view class="muted">提交时间：{{item.submittedText}}</view>
+    </view>
+    <view wx:if="{{errorMessage}}" class="muted">{{errorMessage}}</view>
+    <button wx:if="{{errorMessage}}" bindtap="retry" disabled="{{loading || exporting}}">重试</button>
+    <view wx:if="{{loading && !rows.length}}" class="empty">正在加载记录…</view>
+    <view wx:if="{{!loading && !errorMessage && !rows.length}}" class="empty record-empty"><image src="/assets/tabbar/record-normal.png" mode="aspectFit"></image><view>暂无记录</view><view class="empty-hint" wx:if="{{admin || kind}}">{{admin ? '试试调整筛选条件' : '点击上方按钮添加第一条记录'}}</view></view>
+    <view wx:if="{{windowed}}" class="muted">当前显示第 {{displayFrom}}—{{displayTo}} 条，可返回上一页。</view>
+    <button wx:if="{{previousOffset !== null && previousOffset !== undefined}}" bindtap="previous" disabled="{{loading || exporting}}">上一页</button>
+    <button wx:if="{{hasMore}}" bindtap="more" disabled="{{loading || exporting}}">加载更多</button>
+  </view></scroll-view>
+</view>

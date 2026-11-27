@@ -8,6 +8,8 @@ const { ensureRegistrationSchema, createRegistration } = require('./registration
 const { importRoster, resetPassword } = require('./roster')
 const { createAttendance } = require('./attendance')
 const { createEvidence, proofList } = require('./evidence')
+const { createWorkRecords } = require('./work-records')
+const { isSchoolWorkAdmin } = require('./work-access')
 const { removeAuditSchema } = require('./schema')
 const { createNotifications } = require('./notifications')
 const { createStatistics } = require('./statistics')
@@ -74,6 +76,7 @@ if (!db.prepare('PRAGMA table_info(activities)').all().some((column) => column.n
     COMMIT;`)
 }
 const evidence = createEvidence(db)
+const workRecords = createWorkRecords(db)
 const notifications = createNotifications(db)
 evidence.preserveExistingProofs()
 const statistics = createStatistics(db)
@@ -352,6 +355,7 @@ const server = http.createServer(async (req, res) => {
         '/api/admin/exports/people',
         '/api/admin/exports/ranking',
         '/api/admin/exports/statistics',
+        '/api/admin/exports/work-records',
       ].includes(path)
     ) {
       if (path.startsWith('/api/admin/')) admin(u)
@@ -370,8 +374,18 @@ const server = http.createServer(async (req, res) => {
       const report = statistics.exportSheets(url)
       return await sendWorkbook(res, report.filename, report.sheets)
     }
+    if (path === '/api/admin/exports/work-records' && method === 'GET') {
+      admin(u)
+      return await sendWorkbook(res, '日常工作记录.xlsx', [workRecords.exportSheet(u)])
+    }
     if (path === '/api/notifications' && method === 'GET')
       return send(res, 200, notifications.list(u, url))
+    if (path === '/api/work-records' && method === 'GET')
+      return send(res, 200, workRecords.list(u, url))
+    if (path === '/api/work-records' && method === 'POST') {
+      const input = await body(req)
+      return send(res, 201, write(req, false, (user) => workRecords.create(input, user)))
+    }
     if (path === '/api/notifications/unread-count' && method === 'GET')
       return send(res, 200, { unreadCount: notifications.unreadCount(u) })
     if (path === '/api/notifications/read-all' && method === 'POST') {
@@ -393,9 +407,11 @@ const server = http.createServer(async (req, res) => {
     }
     if (path === '/api/proofs' && method === 'POST')
       return send(res, 201, await evidence.upload(req, u, () => authorizeMutation(req)))
-    const proofMatch = path.match(/^\/api\/proofs\/([a-f0-9]{48})$/)
+    if (path === '/api/work-proofs' && method === 'POST')
+      return send(res, 201, await evidence.upload(req, u, () => authorizeMutation(req), 'work'))
+    const proofMatch = path.match(/^\/api\/(proofs|work-proofs)\/([a-f0-9]{48})$/)
     if (proofMatch && method === 'GET') {
-      const file = await evidence.download(proofMatch[1], u, () => authorizeMutation(req))
+      const file = await evidence.download(proofMatch[2], u, () => authorizeMutation(req), proofMatch[1] === 'work-proofs' ? 'work' : 'training')
       res.once('finish', file.release)
       res.once('close', file.release)
       if (res.destroyed) {
@@ -537,7 +553,10 @@ const server = http.createServer(async (req, res) => {
         },
       ])
     }
-    if (path === '/api/me' && method === 'GET') return send(res, 200, u)
+    if (path === '/api/me' && method === 'GET')
+      return send(res, 200, u.role === 'admin'
+        ? { ...u, workScope: isSchoolWorkAdmin(db, u) ? 'school' : 'department' }
+        : u)
     if (path === '/api/logout' && method === 'POST') {
       write(req, false, () =>
         run('DELETE FROM sessions WHERE token_hash=?', hash(req.headers.authorization.slice(7))),

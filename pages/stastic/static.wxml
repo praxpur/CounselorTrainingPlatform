@@ -9,13 +9,13 @@
         </view>
         <view class="statistics-toolbar card">
           <picker range="{{years}}" value="{{yearIndex}}" bindchange="changeYear" disabled="{{exporting}}"><view class="statistics-year">{{year}} 年 <text class="muted">⌄</text></view></picker>
-          <button class="button-mini primary" size="mini" bindtap="exportData" loading="{{exporting}}" disabled="{{!canExport || loading || exporting || dirty}}">{{selected ? '导出本组数据' : '导出当前统计'}}</button>
+          <button class="button-mini primary" size="mini" bindtap="exportData" loading="{{exporting}}" disabled="{{!authorized || loading || exporting}}">导出 Excel</button>
         </view>
         <view class="statistics-search" wx:if="{{!selected}}">
           <input placeholder="{{searchPlaceholder}}" value="{{query}}" maxlength="100" bindinput="inputQuery" bindconfirm="search" disabled="{{exporting}}" confirm-type="search" />
           <button class="button-mini" size="mini" bindtap="search" disabled="{{exporting}}">查询</button>
         </view>
-        <view class="muted" wx:if="{{dirty}}">搜索内容已修改，请点击查询后再查看或导出。</view>
+        <view class="muted" wx:if="{{dirty}}">搜索内容已修改，请点击查询后再查看。</view>
         <view class="statistics-breadcrumb" wx:if="{{selected}}">
           <button class="button-mini" size="mini" bindtap="back" disabled="{{exporting}}">返回{{dimensionLabel}}列表</button>
           <view class="title">{{selected.name}}</view>
@@ -27,7 +27,7 @@
           <view class="summary-item"><view class="summary-number">{{totals.pendingCount}}</view><view class="muted">待认定 / 待审核</view></view>
           <view class="summary-item"><view class="summary-number">{{totals.totalHours}}</view><view class="muted">认定学时</view></view>
         </view>
-        <view class="muted statistics-note">按活动开始日期（自行培训按参加日期）归属年度；学院按当前人员名单归属。取消、驳回及未认定记录不计学时。导出包含当前筛选的全部汇总和明细。</view>
+        <view class="muted statistics-note">按活动开始日期（自行培训按参加日期）归属年度；学院按当前人员名单归属。取消、驳回及未认定记录不计学时。导出将下载所选年度全部活动的统一参加明细表，可在 Excel 中筛选查看。</view>
         <view wx:if="{{!selected}}">
           <view class="card statistics-row" wx:for="{{rows}}" wx:key="rowKey" data-key="{{item.key}}" bindtap="select">
             <view class="statistics-heading">

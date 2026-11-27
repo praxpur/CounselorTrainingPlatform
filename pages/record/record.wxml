@@ -1,5 +1,5 @@
 <view class="page-shell">
-  <navigation-bar title="我的培训记录" back="{{false}}"></navigation-bar>
+  <navigation-bar title="我的培训记录"></navigation-bar>
   <scroll-view scroll-y class="screen">
     <view class="container">
       <status-panel

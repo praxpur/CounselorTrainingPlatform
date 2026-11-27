@@ -1,5 +1,6 @@
 const path = require('node:path')
 const fs = require('node:fs')
+const { quotaSetting } = require('../server/evidence')
 function inside(root, target) {
   const relative = path.relative(root, target)
   return (
@@ -44,6 +45,8 @@ function validateProduction(
     throw new Error('正式模板仅允许后端监听 127.0.0.1，由 Nginx 提供 HTTPS')
   const port = Number(environment.PORT || 3000)
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('PORT 无效')
+  quotaSetting('WORK_PHOTO_MAX_FILES', 1000, environment)
+  quotaSetting('WORK_PHOTO_MAX_BYTES', 1024 * 1024 * 1024, environment)
   const codeRoot = path.resolve(__dirname, '..')
   const canonicalCodeRoot = fs.realpathSync(codeRoot)
   for (const key of ['DB_PATH', 'UPLOAD_DIR', 'BACKUP_DIR']) {

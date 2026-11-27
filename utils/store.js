@@ -1,6 +1,6 @@
 // 小程序共用的接口访问、登录状态、活动显示格式和材料操作。
 // 局域网真机调试地址；切换 Wi-Fi 后需更新 IP，正式部署改为学校 HTTPS 域名。
-const API_BASE = 'http://10.29.182.131:3001'
+const API_BASE = 'http://10.212.77.131:3001'
 const TOKEN_KEY = 'training_token_v2'
 const BEIJING_TIME_OFFSET = 8 * 60 * 60 * 1000
 
@@ -25,7 +25,7 @@ function request(path, method, data, options = {}) {
           return
         }
 
-        if (response.statusCode === 401) {
+        if (response.statusCode === 401 && wx.getStorageSync(TOKEN_KEY) === token) {
           wx.removeStorageSync(TOKEN_KEY)
         }
 
@@ -33,6 +33,7 @@ function request(path, method, data, options = {}) {
         const requestError = new Error(responseData.error || '请求失败')
         requestError.code = responseData.code
         requestError.statusCode = response.statusCode
+        requestError.staleSession = (wx.getStorageSync(TOKEN_KEY) || '') !== token
         reject(requestError)
       },
       fail(result) {
@@ -66,7 +67,7 @@ function error(requestError) {
     duration: 3000,
   })
 
-  if (requestError.code === 'PASSWORD_CHANGE_REQUIRED') {
+  if (requestError.code === 'PASSWORD_CHANGE_REQUIRED' && !requestError.staleSession) {
     wx.reLaunch({ url: '/pages/password/password' })
     return
   }
@@ -172,6 +173,7 @@ function format(activity) {
 
 // 下载携带登录凭证的 Excel，并通过微信文档预览菜单保存或分享。
 function exportExcel(path) {
+  const token = wx.getStorageSync(TOKEN_KEY) || ''
   const errorMessages = {
     401: '请重新登录',
     403: '无导出权限',
@@ -183,11 +185,11 @@ function exportExcel(path) {
   return new Promise((resolve, reject) => {
     wx.downloadFile({
       url: API_BASE + path,
-      header: { Authorization: 'Bearer ' + (wx.getStorageSync(TOKEN_KEY) || '') },
+      header: { Authorization: 'Bearer ' + token },
       timeout: 60000,
       success(result) {
         if (result.statusCode !== 200) {
-          if (result.statusCode === 401) {
+          if (result.statusCode === 401 && wx.getStorageSync(TOKEN_KEY) === token) {
             wx.removeStorageSync(TOKEN_KEY)
           }
           const message = errorMessages[result.statusCode] || '导出失败，请稍后重试'
@@ -212,7 +214,7 @@ function exportExcel(path) {
 }
 
 // 先读取本地文件，再把文件内容上传到服务器。
-function uploadProof(filePath, name) {
+function uploadProof(filePath, name, work = false) {
   return new Promise((resolve, reject) => {
     const fileSystem = wx.getFileSystemManager()
 
@@ -227,7 +229,7 @@ function uploadProof(filePath, name) {
           },
         }
 
-        request('/api/proofs', 'POST', result.data, options).then(resolve, reject)
+        request(work ? '/api/work-proofs' : '/api/proofs', 'POST', result.data, options).then(resolve, reject)
       },
       fail() {
         reject(new Error('无法读取证明材料'))
@@ -236,14 +238,40 @@ function uploadProof(filePath, name) {
   })
 }
 
-// 下载证明材料：图片使用图片预览，其他材料按 PDF 打开。
-function openProof(file) {
+const DOCUMENT_FILE_TYPES = {
+  'application/pdf': 'pdf',
+  'application/msword': 'doc',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx',
+  'application/vnd.ms-excel': 'xls',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'xlsx',
+  'application/vnd.ms-powerpoint': 'ppt',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation': 'pptx',
+}
+
+function proofDocumentType(file) {
+  if (file && file.mimeType && DOCUMENT_FILE_TYPES[file.mimeType]) {
+    return DOCUMENT_FILE_TYPES[file.mimeType]
+  }
+  const match = String((file && file.name) || '')
+    .trim()
+    .toLowerCase()
+    .match(/\.([a-z0-9]+)$/)
+  const ext = match ? match[1] : ''
+  if (['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx'].includes(ext)) {
+    return ext
+  }
+  return 'pdf'
+}
+
+// 下载证明材料：图片使用图片预览，其他材料按对应文档类型打开。
+function openProof(file, work = false) {
+  const token = wx.getStorageSync(TOKEN_KEY) || ''
   return new Promise((resolve, reject) => {
     wx.downloadFile({
-      url: API_BASE + '/api/proofs/' + encodeURIComponent(file.id),
-      header: { Authorization: 'Bearer ' + (wx.getStorageSync(TOKEN_KEY) || '') },
+      url: API_BASE + (work ? '/api/work-proofs/' : '/api/proofs/') + encodeURIComponent(file.id),
+      header: { Authorization: 'Bearer ' + token },
       success(result) {
-        if (result.statusCode === 401) {
+        if (result.statusCode === 401 && wx.getStorageSync(TOKEN_KEY) === token) {
           wx.removeStorageSync(TOKEN_KEY)
         }
 
@@ -252,7 +280,7 @@ function openProof(file) {
           return
         }
 
-        if (file.mimeType.startsWith('image/')) {
+        if (file.mimeType && file.mimeType.startsWith('image/')) {
           wx.previewImage({
             urls: [result.tempFilePath],
             success: resolve,
@@ -261,7 +289,7 @@ function openProof(file) {
         } else {
           wx.openDocument({
             filePath: result.tempFilePath,
-            fileType: 'pdf',
+            fileType: proofDocumentType(file),
             showMenu: true,
             success: resolve,
             fail: reject,

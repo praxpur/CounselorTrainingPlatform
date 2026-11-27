@@ -319,10 +319,11 @@ async function cleanup({ db, uploadDir, now = Date.now(), orphanDays = 7 }) {
   await ensureDirectory(uploadDir)
   const trash = path.join(uploadDir, '.maintenance-trash')
   await ensureDirectory(trash)
-  const hasSubmissionHistory = db
-    .prepare('PRAGMA table_info(proof_files)')
-    .all()
-    .some((column) => column.name === 'ever_submitted')
+  const proofColumns = db.prepare('PRAGMA table_info(proof_files)').all()
+  const hasSubmissionHistory = proofColumns.some((column) => column.name === 'ever_submitted')
+  const workRecordCondition = proofColumns.some((column) => column.name === 'work_record_id')
+    ? ' AND work_record_id IS NULL'
+    : ''
   const result = {
     sessionsDeleted: 0,
     orphanRowsDeleted: 0,
@@ -351,7 +352,7 @@ async function cleanup({ db, uploadDir, now = Date.now(), orphanDays = 7 }) {
     try {
       const rows = db
         .prepare(
-          'SELECT id FROM proof_files WHERE ever_submitted=0 AND external_id IS NULL AND experience_id IS NULL AND created_at<? ORDER BY created_at,id LIMIT 10',
+          'SELECT id FROM proof_files WHERE ever_submitted=0 AND external_id IS NULL AND experience_id IS NULL' + workRecordCondition + ' AND created_at<? ORDER BY created_at,id LIMIT 10',
         )
         .all(now - orphanDays * DAY)
       if (!rows.length) {
@@ -368,7 +369,7 @@ async function cleanup({ db, uploadDir, now = Date.now(), orphanDays = 7 }) {
           moved.push(row.id)
         }
         db.prepare(
-          'DELETE FROM proof_files WHERE id=? AND ever_submitted=0 AND external_id IS NULL AND experience_id IS NULL AND created_at<?',
+          'DELETE FROM proof_files WHERE id=? AND ever_submitted=0 AND external_id IS NULL AND experience_id IS NULL' + workRecordCondition + ' AND created_at<?',
         ).run(row.id, now - orphanDays * DAY)
       }
       db.exec('COMMIT')

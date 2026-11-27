@@ -3,7 +3,15 @@ const { pageQuery, mapPage } = require('./pagination')
 const fs = require('node:fs/promises')
 const path = require('node:path')
 const crypto = require('node:crypto')
+const { isSchoolWorkAdmin } = require('./work-access')
 const MAX_FILE = 5 * 1024 * 1024
+function quotaSetting(name, fallback, environment = process.env) {
+  const value = environment[name]
+  if (value === undefined || value === '') return fallback
+  if (!/^[1-9]\d*$/.test(value) || !Number.isSafeInteger(Number(value)))
+    throw new Error(name + ' 必须为正整数')
+  return Number(value)
+}
 const fail = (status, message) => {
   throw Object.assign(new Error(message), { status })
 }
@@ -44,18 +52,34 @@ function collectFile(req) {
     req.on('end', () => resolve(Buffer.concat(chunks)))
   })
 }
-function fileType(buffer) {
-  if (
-    buffer.length > 8 &&
-    buffer.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
-  )
-    return 'image/png'
-  if (buffer.length > 3 && buffer[0] === 255 && buffer[1] === 216 && buffer[2] === 255)
+const OOXML_TYPES = {
+  '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  '.pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+}
+const CFBF_TYPES = {
+  '.doc': 'application/msword',
+  '.xls': 'application/vnd.ms-excel',
+  '.ppt': 'application/vnd.ms-powerpoint',
+}
+const PNG_MAGIC = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])
+const OOXML_MAGIC = Buffer.from([0x50, 0x4b, 0x03, 0x04])
+const CFBF_MAGIC = Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1])
+function fileType(buffer, name = '') {
+  if (buffer.length >= 8 && buffer.subarray(0, 8).equals(PNG_MAGIC)) return 'image/png'
+  if (buffer.length >= 3 && buffer[0] === 255 && buffer[1] === 216 && buffer[2] === 255)
     return 'image/jpeg'
-  if (buffer.length > 5 && buffer.subarray(0, 5).toString() === '%PDF-') return 'application/pdf'
-  fail(400, '仅支持 JPG、PNG 图片和 PDF 证明文件')
+  if (buffer.length >= 5 && buffer.subarray(0, 5).toString() === '%PDF-') return 'application/pdf'
+  const ext = path.extname(String(name || '').trim()).toLowerCase()
+  if (buffer.length >= 4 && buffer.subarray(0, 4).equals(OOXML_MAGIC) && OOXML_TYPES[ext])
+    return OOXML_TYPES[ext]
+  if (buffer.length >= 8 && buffer.subarray(0, 8).equals(CFBF_MAGIC) && CFBF_TYPES[ext])
+    return CFBF_TYPES[ext]
+  fail(400, '仅支持 JPG、PNG 图片及 PDF、Word、Excel、PPT 文档')
 }
 function createEvidence(db) {
+  const workMaxFiles = quotaSetting('WORK_PHOTO_MAX_FILES', 1000)
+  const workMaxBytes = quotaSetting('WORK_PHOTO_MAX_BYTES', 1024 * 1024 * 1024)
   db.exec(`CREATE TABLE IF NOT EXISTS external_trainings(
     id INTEGER PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id),title TEXT NOT NULL,organizer TEXT NOT NULL,
     occurred_on TEXT NOT NULL,requested_hours REAL NOT NULL,description TEXT NOT NULL,
@@ -73,13 +97,22 @@ function createEvidence(db) {
     CREATE INDEX IF NOT EXISTS proof_external ON proof_files(external_id);
     CREATE INDEX IF NOT EXISTS proof_experience ON proof_files(experience_id);
     CREATE TABLE IF NOT EXISTS evidence_migrations(name TEXT PRIMARY KEY,applied_at INTEGER NOT NULL);`)
-  if (
-    !db
-      .prepare('PRAGMA table_info(proof_files)')
-      .all()
-      .some((column) => column.name === 'ever_submitted')
-  )
-    db.exec('ALTER TABLE proof_files ADD COLUMN ever_submitted INTEGER NOT NULL DEFAULT 0')
+  const proofColumns = db.prepare('PRAGMA table_info(proof_files)').all()
+  if (!proofColumns.some((column) => column.name === 'ever_submitted') ||
+      !proofColumns.some((column) => column.name === 'purpose')) {
+    db.exec('BEGIN IMMEDIATE')
+    try {
+      const currentColumns = db.prepare('PRAGMA table_info(proof_files)').all()
+      if (!currentColumns.some((column) => column.name === 'ever_submitted'))
+        db.exec('ALTER TABLE proof_files ADD COLUMN ever_submitted INTEGER NOT NULL DEFAULT 0')
+      if (!currentColumns.some((column) => column.name === 'purpose'))
+        db.exec("ALTER TABLE proof_files ADD COLUMN purpose TEXT NOT NULL DEFAULT 'training'")
+      db.exec('COMMIT')
+    } catch (error) {
+      db.exec('ROLLBACK')
+      throw error
+    }
+  }
   const root = path.resolve(process.env.UPLOAD_DIR || path.join(__dirname, 'uploads'))
   let uploads = 0,
     downloads = 0
@@ -108,18 +141,22 @@ function createEvidence(db) {
       if (
         !file ||
         file.user_id !== user.id ||
+        file.purpose !== 'training' ||
+        file.work_record_id ||
         (file.experience_id && !reusable) ||
         (file.external_id && file.external_id !== externalId)
       )
         fail(403, '证明材料不存在、不属于本人或已用于其他提交')
     }
   }
-  function quota(userId, bytes) {
+  function quota(userId, bytes, purpose) {
     const state = db
-      .prepare('SELECT COUNT(*) n,COALESCE(SUM(bytes),0) bytes FROM proof_files WHERE user_id=?')
-      .get(userId)
-    if (state.n >= 100 || state.bytes + bytes > 50 * 1024 * 1024)
-      fail(409, '个人材料容量已满，请联系管理员清理未使用材料')
+      .prepare('SELECT COUNT(*) n,COALESCE(SUM(bytes),0) bytes FROM proof_files WHERE user_id=? AND purpose=?')
+      .get(userId, purpose)
+    const maxFiles = purpose === 'work' ? workMaxFiles : 100
+    const maxBytes = purpose === 'work' ? workMaxBytes : 50 * 1024 * 1024
+    if (state.n >= maxFiles || state.bytes + bytes > maxBytes)
+      fail(409, purpose === 'work' ? '个人工作照片容量已满，请联系管理员' : '个人培训材料容量已满，请联系管理员清理未使用材料')
   }
   function externalInput(input) {
     const text = (key) => (typeof input[key] === 'string' ? input[key].trim() : '')
@@ -223,7 +260,7 @@ function createEvidence(db) {
       )
         fail(409, '该活动已通过自行提交认定学时，请勿重复确认')
     },
-    async upload(req, user, authorize) {
+    async upload(req, user, authorize, purpose = 'training') {
       if (user.role !== 'counselor') fail(403, '仅辅导员可上传证明材料')
       if (uploads >= 4) fail(429, '上传繁忙，请稍后重试')
       let name
@@ -233,26 +270,27 @@ function createEvidence(db) {
         fail(400, '文件名格式错误')
       }
       if (!name || name.length > 120 || /[\x00-\x1f\x7f]/.test(name)) fail(400, '文件名无效')
-      quota(user.id, 0)
+      quota(user.id, 0, purpose)
       uploads++
       const id = crypto.randomBytes(24).toString('hex'),
         filePath = path.join(root, id)
       let written = false
       try {
         const buffer = await collectFile(req),
-          mimeType = fileType(buffer)
+          mimeType = fileType(buffer, name)
+        if (purpose === 'work' && !mimeType.startsWith('image/')) fail(400, '工作照片仅支持 JPG 和 PNG')
         if (authorize().role !== 'counselor') fail(403, '账号角色已改变')
-        quota(user.id, buffer.length)
+        quota(user.id, buffer.length, purpose)
         await fs.mkdir(root, { recursive: true })
         await fs.writeFile(filePath, buffer, { flag: 'wx', mode: 0o600 })
         written = true
         db.exec('BEGIN IMMEDIATE')
         try {
           if (authorize().role !== 'counselor') fail(403, '账号角色已改变')
-          quota(user.id, buffer.length)
+          quota(user.id, buffer.length, purpose)
           db.prepare(
-            'INSERT INTO proof_files(id,user_id,name,mime_type,bytes,created_at) VALUES(?,?,?,?,?,?)',
-          ).run(id, user.id, name, mimeType, buffer.length, Date.now())
+            'INSERT INTO proof_files(id,user_id,name,mime_type,bytes,created_at,purpose) VALUES(?,?,?,?,?,?,?)',
+          ).run(id, user.id, name, mimeType, buffer.length, Date.now(), purpose)
           db.exec('COMMIT')
         } catch (error) {
           db.exec('ROLLBACK')
@@ -266,10 +304,14 @@ function createEvidence(db) {
         uploads--
       }
     },
-    async download(id, user, authorize) {
+    async download(id, user, authorize, purpose = 'training') {
       if (!/^[a-f0-9]{48}$/.test(id)) fail(404, '材料不存在')
       const file = db.prepare('SELECT * FROM proof_files WHERE id=?').get(id)
-      if (!file || (user.role !== 'admin' && file.user_id !== user.id)) fail(404, '材料不存在')
+      if (!file || file.purpose !== purpose || (user.role !== 'admin' && file.user_id !== user.id) ||
+          (purpose === 'work' && user.role === 'admin' && !file.work_record_id)) fail(404, '材料不存在')
+      if (purpose === 'work' && user.role === 'admin' && !isSchoolWorkAdmin(db, user) && !db.prepare(`SELECT 1 FROM work_records r
+        WHERE r.id=? AND r.department=?`)
+        .get(file.work_record_id, user.department)) fail(404, '材料不存在')
       if (downloads >= 4) fail(429, '材料下载繁忙，请稍后重试')
       downloads++
       try {
@@ -284,7 +326,11 @@ function createEvidence(db) {
           fail(404, '材料文件不存在，请联系管理员')
         }
         const current = authorize()
-        if (current.role !== 'admin' && current.id !== file.user_id) fail(404, '材料不存在')
+        if ((current.role !== 'admin' && current.id !== file.user_id) ||
+            (purpose === 'work' && current.role === 'admin' && !file.work_record_id)) fail(404, '材料不存在')
+        if (purpose === 'work' && current.role === 'admin' && !isSchoolWorkAdmin(db, current) && !db.prepare(`SELECT 1 FROM work_records r
+          WHERE r.id=? AND r.department=?`)
+          .get(file.work_record_id, current.department)) fail(404, '材料不存在')
         let released = false
         const release = () => {
           if (!released) {
@@ -478,4 +524,4 @@ function createEvidence(db) {
     },
   }
 }
-module.exports = { createEvidence, proofList }
+module.exports = { createEvidence, proofList, quotaSetting }

@@ -2,11 +2,12 @@
 const fs = require('node:fs/promises')
 const { parseRosterCsv } = require('../utils/roster')
 const { importRoster, resetPassword } = require('./roster')
+const { setWorkAdminScope } = require('./work-access')
 
 async function main() {
   const [command, file] = process.argv.slice(2)
-  if (!['bootstrap', 'import', 'reset'].includes(command) || !file)
-    throw new Error('用法：node manage-users.js bootstrap|import|reset <名单文件路径>')
+  if (!['bootstrap', 'import', 'reset', 'work-scope'].includes(command) || !file)
+    throw new Error('用法：node manage-users.js bootstrap|import|reset|work-scope <文件路径>')
   const text = await fs.readFile(file, 'utf8')
   const input = file.toLowerCase().endsWith('.csv') ? parseRosterCsv(text) : JSON.parse(text)
   const { db } = require('./server')
@@ -21,7 +22,12 @@ async function main() {
       if (!Array.isArray(input) || input.length !== 1 || input[0].role !== 'admin')
         throw new Error('bootstrap 需要只包含一个 admin 的 JSON 名单')
     }
-    if (command === 'reset') {
+    if (command === 'work-scope') {
+      if (!input || typeof input !== 'object' || Array.isArray(input))
+        throw new Error('范围文件须包含 id 与 scope')
+      setWorkAdminScope(db, input.id, input.scope)
+      console.log('日常工作记录管理范围已更新')
+    } else if (command === 'reset') {
       if (!input || typeof input.id !== 'string')
         throw new Error('重置文件须包含 id 与 initialPassword')
       await resetPassword(db, input.id, input.initialPassword)

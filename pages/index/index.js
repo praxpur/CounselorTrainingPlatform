@@ -67,7 +67,7 @@ Page({
     wx.navigateTo({ url: '/pages/course/detail?id=' + e.currentTarget.dataset.id })
   },
   more() {
-    wx.switchTab({ url: '/pages/course/list' })
+    wx.navigateTo({ url: '/pages/course/list' })
   },
   logout() {
     wx.showModal({

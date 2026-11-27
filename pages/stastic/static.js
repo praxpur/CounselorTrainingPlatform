@@ -23,7 +23,6 @@ Page({
     loading: true,
     errorMessage: '',
     exporting: false,
-    canExport: false,
     tabs,
     dimension: 'activity',
     dimensionLabel: '按活动',
@@ -66,7 +65,7 @@ Page({
     this.visible = false
     this.needsRefresh = true
     this.invalidate()
-    this.setData({ loading: false, canExport: false })
+    this.setData({ loading: false })
   },
   onUnload() {
     this.visible = false
@@ -97,7 +96,7 @@ Page({
     this.needsRefresh = false
     if (!api.guard()) return
     const epoch = this.invalidate()
-    this.setData({ loading: true, errorMessage: '', canExport: false, authorized: false })
+    this.setData({ loading: true, errorMessage: '', authorized: false })
     try {
       const user = await api.request('/api/me')
       if (epoch !== this.requestId) return
@@ -131,7 +130,6 @@ Page({
     this.setData({
       loading: true,
       errorMessage: '',
-      canExport: false,
       ...(append
         ? {}
         : {
@@ -185,11 +183,10 @@ Page({
         displayFrom: rows.length ? first + 1 : 0,
         displayTo: first + rows.length,
         windowed: windowed || first > 0,
-        canExport: true,
       })
     } catch (error) {
       if (epoch === this.requestId) {
-        this.setData({ errorMessage: error.message, canExport: false })
+        this.setData({ errorMessage: error.message })
         api.error(error)
       }
     } finally {
@@ -209,7 +206,6 @@ Page({
       query: '',
       appliedQuery: '',
       dirty: false,
-      canExport: false,
     })
     return this.fetchRows()
   },
@@ -225,14 +221,13 @@ Page({
       query: this.data.query.trim(),
       appliedQuery: this.data.query.trim(),
       dirty: false,
-      canExport: false,
     })
     return this.fetchRows()
   },
   inputQuery(event) {
     if (this.data.exporting) return
     this.invalidate()
-    this.setData({ query: event.detail.value, dirty: true, loading: false, canExport: false })
+    this.setData({ query: event.detail.value, dirty: true, loading: false })
   },
   search() {
     if (!this.data.authorized || this.data.exporting) return
@@ -256,13 +251,13 @@ Page({
       (row) => String(row.key ?? row.id) === String(event.currentTarget.dataset.key),
     )
     if (!selected) return
-    this.setData({ selected, canExport: false })
+    this.setData({ selected })
     return this.fetchRows()
   },
   back() {
     if (this.data.exporting) return
     this.invalidate()
-    this.setData({ selected: null, canExport: false })
+    this.setData({ selected: null })
     return this.fetchRows()
   },
   more() {
@@ -273,24 +268,10 @@ Page({
     return this.fetchRows(false, this.data.previousOffset)
   },
   async exportData() {
-    if (
-      !this.data.canExport ||
-      this.data.loading ||
-      this.data.exporting ||
-      this.data.dirty ||
-      this.loadedSignature !== this.signature()
-    )
-      return
+    if (!this.data.authorized || this.data.loading || this.data.exporting) return
     this.setData({ exporting: true })
     try {
-      await api.exportExcel(
-        '/api/admin/exports/statistics?' + this.parameters(),
-        this.data.year +
-          '-数据统计与排名-' +
-          this.data.dimensionLabel +
-          (this.data.selected ? '-明细' : '') +
-          '.xlsx',
-      )
+      await api.exportExcel('/api/admin/exports/statistics?year=' + this.data.year)
     } catch (error) {
       api.error(error)
     } finally {

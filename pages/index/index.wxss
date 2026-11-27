@@ -5,6 +5,51 @@
   height: 280rpx;
   margin-bottom: 28rpx;
 }
+.work-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16rpx;
+  margin: 24rpx 0;
+}
+.work-entry {
+  display: block;
+  padding: 24rpx;
+  background: #fff;
+  border-radius: 20rpx;
+  min-width: 0;
+}
+.work-entry:active, .admin-item:active {
+  background: #f1f5fb;
+}
+.work-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 72rpx;
+  height: 72rpx;
+  border-radius: 18rpx;
+  margin-bottom: 20rpx;
+}
+.work-icon image {
+  width: 42rpx;
+  height: 42rpx;
+}
+.work-icon-blue { background: #eaf0ff; }
+.work-icon-green { background: #e6f7ef; }
+.work-icon-orange { background: #fff2df; }
+.work-icon-purple { background: #f1eaff; }
+.work-entry-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 30rpx;
+  font-weight: 600;
+}
+.work-arrow { color: #aab4c4; font-size: 36rpx; }
+.work-entry-hint { color: #788396; font-size: 23rpx; margin-top: 4rpx; }
+.work-grid .card {
+  margin: 0;
+}
 .admin-greeting {
   margin-top: 24rpx;
   color: #64748b;

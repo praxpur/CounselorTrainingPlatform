@@ -1,6 +1,8 @@
 {
   "pages": [
     "pages/index/index",
+    "pages/work-records/work-records",
+    "pages/work-record-form/work-record-form",
     "pages/course/list",
     "pages/course/detail",
     "pages/record/record",
@@ -30,21 +32,9 @@
     "list": [
       {
         "pagePath": "pages/index/index",
-        "text": "首页",
+        "text": "工作台",
         "iconPath": "assets/tabbar/home-normal.png",
         "selectedIconPath": "assets/tabbar/home-active.png"
-      },
-      {
-        "pagePath": "pages/course/list",
-        "text": "活动中心",
-        "iconPath": "assets/tabbar/activity-normal.png",
-        "selectedIconPath": "assets/tabbar/activity-active.png"
-      },
-      {
-        "pagePath": "pages/record/record",
-        "text": "活动记录",
-        "iconPath": "assets/tabbar/record-normal.png",
-        "selectedIconPath": "assets/tabbar/record-active.png"
       },
       {
         "pagePath": "pages/profile/profile",
@@ -57,7 +47,7 @@
   "style": "v2",
   "permission": {
     "scope.userLocation": {
-      "desc": "用于活动现场定位签到、签退和管理员选择活动地点"
+      "desc": "用于日常工作记录定位、活动签到签退和管理员选择活动地点"
     }
   },
   "requiredPrivateInfos": ["getLocation", "chooseLocation"],

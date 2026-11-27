@@ -1,8 +1,13 @@
 <view class="proof-files">
   <view class="line" wx:for="{{files}}" wx:key="id">
-    <text data-id="{{item.id}}" bindtap="open">📎 {{item.name}}</text>
+    <text class="file-icon">{{item.mimeType === 'image/jpeg' || item.mimeType === 'image/png' ? '图' : item.mimeType === 'application/pdf' ? 'PDF' : item.mimeType === 'application/msword' || item.mimeType === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' ? 'Word' : item.mimeType === 'application/vnd.ms-excel' || item.mimeType === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' ? 'Excel' : item.mimeType === 'application/vnd.ms-powerpoint' || item.mimeType === 'application/vnd.openxmlformats-officedocument.presentationml.presentation' ? 'PPT' : '文件'}}</text>
+    <text class="file-name" data-id="{{item.id}}" bindtap="open">{{item.name}} ›</text>
     <button wx:if="{{editable}}" size="mini" data-id="{{item.id}}" bindtap="remove" disabled="{{uploading}}">移除</button>
   </view>
-  <button wx:if="{{editable}}" size="mini" bindtap="add" loading="{{uploading}}" disabled="{{uploading || files.length >= 5}}">添加图片 / PDF 证明</button>
-  <view class="muted" wx:if="{{editable}}">最多 5 份，每份不超过 5 MB；支持 JPG、PNG 和 PDF。</view>
+  <button wx:if="{{editable}}" size="mini" bindtap="addPhotos" loading="{{uploading}}" disabled="{{uploading || pendingFiles.length || files.length >= 5}}">＋ 拍照或从相册添加</button>
+  <button wx:if="{{editable && !photosOnly}}" size="mini" bindtap="addFile" disabled="{{uploading || pendingFiles.length || files.length >= 5}}">选择文件材料</button>
+  <view wx:if="{{editable && pendingFiles.length}}" class="muted">还有 {{pendingFiles.length}} 份材料未上传，可重试或重新选择。</view>
+  <button wx:if="{{editable && pendingFiles.length}}" size="mini" bindtap="retry" disabled="{{uploading}}">重试上传</button>
+  <button wx:if="{{editable && pendingFiles.length}}" size="mini" bindtap="clearPending" disabled="{{uploading}}">放弃未上传材料</button>
+  <view class="muted" wx:if="{{editable}}">最多 5 份，每份不超过 5 MB；支持 {{photosOnly ? 'JPG、PNG' : 'JPG、PNG、PDF、Word、Excel、PPT'}}。</view>
 </view>

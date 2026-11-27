@@ -1,7 +1,9 @@
 <view class="page-shell">
-  <navigation-bar title="活动中心" back="{{false}}"></navigation-bar>
+  <navigation-bar title="活动中心"></navigation-bar>
   <scroll-view scroll-y class="screen">
     <view class="container">
+      <navigator url="/pages/record/record" class="card">活动记录 ›</navigator>
+      <navigator url="/pages/my-hours/my-hours" class="card">我的年度学时 ›</navigator>
       <status-panel
         loading="{{loading}}"
         error-message="{{errorMessage}}"

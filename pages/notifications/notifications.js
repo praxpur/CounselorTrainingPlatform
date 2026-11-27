@@ -67,7 +67,7 @@ Page({
       if (!target) return
       const fail = () => api.error(new Error('通知入口暂不可用，请从相关页面查看'))
       if (target.tab === true && target.url === '/pages/record/record')
-        wx.switchTab({ url: target.url, fail })
+        wx.navigateTo({ url: target.url, fail })
       else if (target.tab === false && safePage.test(target.url || ''))
         wx.navigateTo({ url: target.url, fail })
       else fail()

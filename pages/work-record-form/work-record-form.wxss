@@ -1,0 +1,11 @@
+.label { margin: 30rpx 0 12rpx; font-size: 28rpx; font-weight: 600; }
+.record-time { display: flex; align-items: center; gap: 18rpx; padding: 20rpx; background: #f2f6fc; border-radius: 14rpx; }
+.record-time image { width: 40rpx; height: 40rpx; flex-shrink: 0; }
+.record-time-label { color: #758196; font-size: 23rpx; }
+.record-time-value { color: #243e70; font-weight: 600; }
+input, textarea { width: 100%; box-sizing: border-box; padding: 16rpx; background: #f5f7fa; border: 1rpx solid #e7ebf2; border-radius: 12rpx; }
+.location-actions { display: flex; gap: 16rpx; margin-top: 14rpx; }
+.location-actions button { flex: 1; width: 0; margin: 0; padding: 0 8rpx; line-height: 68rpx; color: #25489c; background: #edf3fc; font-size: 24rpx; }
+.field-tip { margin-top: 10rpx; color: #7b8799; font-size: 23rpx; }
+.text-count { text-align: right; }
+.submit-button { margin-top: 24rpx; }

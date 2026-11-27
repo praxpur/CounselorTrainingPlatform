@@ -1,0 +1,13 @@
+input, picker { margin: 20rpx 0; }
+.filter-heading, .record-heading { display: flex; align-items: center; justify-content: space-between; gap: 16rpx; }
+.scope-badge, .kind-badge { flex-shrink: 0; padding: 4rpx 16rpx; border-radius: 24rpx; font-size: 23rpx; color: #25489c; background: #eaf0ff; }
+.scope-badge { max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.filter-hint { color: #788396; font-size: 23rpx; margin-top: 8rpx; }
+.filter-actions { display: flex; gap: 12rpx; }
+.filter-actions button { flex: 1; width: 0; padding: 0 8rpx; line-height: 70rpx; font-size: 25rpx; white-space: nowrap; }
+.filter-actions .export-action { color: #25489c; background: #eaf0fa; }
+.create-button { margin: 8rpx 0 24rpx; }
+.create-plus { font-size: 36rpx; vertical-align: middle; }
+.record-date { color: #738096; font-size: 24rpx; }
+.record-empty image { display: block; width: 64rpx; height: 64rpx; margin: 0 auto 16rpx; opacity: .65; }
+.empty-hint { margin-top: 8rpx; font-size: 24rpx; color: #9aa4b3; }

@@ -1,0 +1,18 @@
+<view class="page-shell">
+  <navigation-bar title="{{title}}"></navigation-bar>
+  <scroll-view scroll-y class="screen"><view class="container">
+    <view class="card">
+      <view class="record-time"><image src="/assets/tabbar/record-active.png" mode="aspectFit"></image><view><view class="record-time-label">记录时间</view><view class="record-time-value">{{timeText}}</view></view></view>
+      <view class="label"><text class="required-mark">*</text>地点</view>
+      <input value="{{location}}" placeholder="请输入楼栋、宿舍或教室等地点" bindinput="inputLocation" maxlength="200" disabled="{{saving}}" />
+      <view class="location-actions"><button size="mini" bindtap="locate" disabled="{{saving}}">重新定位</button><button size="mini" bindtap="chooseLocation" disabled="{{saving}}">选择地图地点</button></view>
+      <view class="field-tip">可使用定位、地图选点或手动填写</view>
+      <view class="label"><text class="required-mark">*</text>工作内容</view>
+      <textarea value="{{description}}" placeholder="请输入工作内容，可使用输入法语音输入" bindinput="inputDescription" maxlength="2000" disabled="{{saving}}" />
+      <view class="field-tip text-count">{{description.length}} / 2000</view>
+      <view class="label">现场照片 <text class="optional-hint">选填</text></view>
+      <proof-files editable="{{!saving}}" photos-only="{{true}}" files="{{files}}" bindchange="changeFiles" bindbusy="busy"></proof-files>
+    </view>
+    <button class="primary submit-button" bindtap="submit" loading="{{saving}}" disabled="{{saving || uploading}}">{{uploading ? '照片上传中' : '提交记录'}}</button>
+  </view></scroll-view>
+</view>

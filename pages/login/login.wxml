@@ -12,7 +12,7 @@
         <view class="campus-caption">济南大学 · 升华广场</view>
       </view>
       <view class="card login-panel">
-        <view class="title">登录培训平台</view>
+        <view class="title">登录学工日志</view>
         <view class="muted">查看培训活动，记录成长历程</view>
         <view class="field-label">工号</view>
         <input maxlength="40" placeholder="请输入学校导入的工号" data-field="id" bindinput="input" />
