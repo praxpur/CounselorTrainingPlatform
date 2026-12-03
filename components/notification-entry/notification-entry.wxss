@@ -5,13 +5,8 @@
   font-size: 30rpx;
   font-weight: 600;
 }
-.badge {
-  display: inline-block;
+.notification-entry .badge {
   margin-left: 12rpx;
-  padding: 2rpx 12rpx;
-  border-radius: 24rpx;
-  color: #fff;
-  background: #d84a4a;
   font-size: 22rpx;
   font-weight: 400;
 }

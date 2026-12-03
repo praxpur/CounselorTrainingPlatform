@@ -74,7 +74,6 @@ Page({
   },
   invalidate() {
     this.requestId = (this.requestId || 0) + 1
-    this.loadedSignature = null
     return this.requestId
   },
   signature() {
@@ -96,7 +95,8 @@ Page({
     this.needsRefresh = false
     if (!api.guard()) return
     const epoch = this.invalidate()
-    this.setData({ loading: true, errorMessage: '', authorized: false })
+    const refreshing = this.data.authorized
+    this.setData({ loading: !refreshing, errorMessage: '' })
     try {
       const user = await api.request('/api/me')
       if (epoch !== this.requestId) return
@@ -106,14 +106,21 @@ Page({
         this.setData({ loading: false })
         return
       }
-      return this.fetchRows()
+      return this.fetchRows(false, 0, refreshing && this.data.rows.length > 0)
     } catch (error) {
       if (epoch !== this.requestId) return
-      this.setData({ loading: false, errorMessage: error.message, authorized: false })
+      this.setData({
+        loading: false,
+        errorMessage: error.message,
+        authorized: false,
+        rows: [],
+        total: 0,
+        totals: emptyTotals(),
+      })
       api.error(error)
     }
   },
-  async fetchRows(append = false, pageOffset = 0) {
+  async fetchRows(append = false, pageOffset = 0, background = false) {
     if (
       this.visible === false ||
       !this.data.authorized ||
@@ -127,23 +134,25 @@ Page({
     const signature = this.signature(),
       epoch = this.invalidate()
     const selected = this.data.selected
-    this.setData({
-      loading: true,
-      errorMessage: '',
-      ...(append
-        ? {}
-        : {
-            rows: [],
-            total: 0,
-            totals: emptyTotals(),
-            hasMore: false,
-            nextOffset: null,
-            previousOffset: null,
-            windowed: false,
-            displayFrom: 0,
-            displayTo: 0,
-          }),
-    })
+    if (!background) {
+      this.setData({
+        loading: true,
+        errorMessage: '',
+        ...(append
+          ? {}
+          : {
+              rows: [],
+              total: 0,
+              totals: emptyTotals(),
+              hasMore: false,
+              nextOffset: null,
+              previousOffset: null,
+              windowed: false,
+              displayFrom: 0,
+              displayTo: 0,
+            }),
+      })
+    }
     try {
       const result = await api.request(
         '/api/admin/statistics' +
@@ -155,7 +164,7 @@ Page({
           '&offset=' +
           (offset || 0),
       )
-      if (epoch !== this.requestId || signature !== this.signature()) return
+      if (epoch !== this.requestId || signature !== this.signature() || this.data.exporting) return
       if (!result || !Array.isArray(result.rows)) throw new Error('统计数据格式错误，请刷新重试')
       const incoming = result.rows.map((row) => ({
         ...row,
@@ -171,7 +180,6 @@ Page({
         rows = incoming
         first = offset || 0
       }
-      this.loadedSignature = signature
       const totals = { ...emptyTotals(), ...(result.totals || selected || {}) }
       this.setData({
         rows,
@@ -264,7 +272,7 @@ Page({
     return this.fetchRows(true)
   },
   previous() {
-    if (this.data.previousOffset === null || this.data.loading) return
+    if (this.data.previousOffset === null || this.data.loading || this.data.exporting) return
     return this.fetchRows(false, this.data.previousOffset)
   },
   async exportData() {

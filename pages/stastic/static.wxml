@@ -50,11 +50,19 @@
           </view>
         </view>
         <view class="empty" wx:if="{{!loading && !errorMessage && !dirty && !rows.length}}">该年度暂无符合条件的{{selected ? '参加记录' : '统计数据'}}</view>
-        <view class="muted" wx:if="{{rows.length}}">显示第 {{displayFrom}}—{{displayTo}} 条，共 {{total}} 条</view>
-        <view class="statistics-pages">
-          <button wx:if="{{previousOffset !== null}}" bindtap="previous" disabled="{{loading || exporting || dirty}}">上一页</button>
-          <button wx:if="{{hasMore}}" bindtap="more" disabled="{{loading || exporting || dirty}}">加载更多</button>
-        </view>
+        <pagination-bar
+          windowed="{{windowed}}"
+          display-from="{{displayFrom}}"
+          display-to="{{displayTo}}"
+          total="{{total}}"
+          show-total="{{true}}"
+          has-previous="{{previousOffset !== null && previousOffset !== undefined}}"
+          has-more="{{hasMore}}"
+          loading="{{loading}}"
+          disabled="{{loading || exporting || dirty}}"
+          bindprevious="previous"
+          bindmore="more"
+        ></pagination-bar>
       </block>
     </view>
   </scroll-view>

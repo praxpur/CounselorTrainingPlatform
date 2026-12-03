@@ -20,7 +20,6 @@ Page({
   async refreshIdentity() {
     const epoch = (this.identityEpoch || 0) + 1
     this.identityEpoch = epoch
-    this.setData({ isCounselor: false })
     try {
       const user = await api.request('/api/me')
       if (this.identityEpoch === epoch) this.setData({ isCounselor: user.role === 'counselor' })
@@ -30,7 +29,6 @@ Page({
   },
   onHide() {
     this.identityEpoch = (this.identityEpoch || 0) + 1
-    this.setData({ isCounselor: false })
   },
   onUnload() {
     this.identityEpoch = (this.identityEpoch || 0) + 1

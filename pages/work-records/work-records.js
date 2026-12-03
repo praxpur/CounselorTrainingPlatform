@@ -3,8 +3,8 @@ const { loadList, cancelList } = require('../../utils/pagination')
 const kinds = { dormitory: '查宿', room: '查寝', class: '查课' }
 
 Page({
-  data: { rows: [], kind: '', kindOptions: ['全部类型', '查宿', '查寝', '查课'], title: '日常工作记录', admin: false, workScope: '', ownDepartment: '', department: '', q: '', from: '', to: '', errorMessage: '', loading: false, exporting: false },
-  async onLoad(options) {
+  data: { rows: [], kind: '', kindOptions: ['全部类型', '查宿', '查寝', '查课'], title: '日常工作记录', ready: false, admin: false, workScope: '', ownDepartment: '', department: '', q: '', from: '', to: '', errorMessage: '', loading: false, exporting: false },
+  async onLoad(options = {}) {
     if (!api.guard()) return
     this.visible = true
     const kind = kinds[options.kind] ? options.kind : ''
@@ -19,17 +19,27 @@ Page({
     const epoch = (this.identityEpoch || 0) + 1
     this.identityEpoch = epoch
     this.identityPending = true
-    this.setData({ errorMessage: '', loading: true, rows: [], admin: false, workScope: '', ownDepartment: '' })
+    this.setData({ errorMessage: '', loading: !this.data.ready && !this.data.rows.length })
     try {
       const user = await api.request('/api/me')
       if (this.identityEpoch !== epoch) return
-      const schoolWide = user.role === 'admin' && user.workScope === 'school'
+      const admin = user.role === 'admin'
+      const schoolWide = admin && user.workScope === 'school'
+      const workScope = schoolWide ? 'school' : 'department'
+      const ownDepartment = user.department || ''
+      const identityChanged =
+        this.data.ready &&
+        (this.data.admin !== admin ||
+          this.data.workScope !== workScope ||
+          this.data.ownDepartment !== ownDepartment)
       if (!schoolWide && this.appliedFilters) delete this.appliedFilters.department
       this.setData({
-        admin: user.role === 'admin',
-        workScope: schoolWide ? 'school' : 'department',
-        ownDepartment: user.department || '',
+        ready: true,
+        admin,
+        workScope,
+        ownDepartment,
         ...(!schoolWide ? { department: '' } : {}),
+        ...(identityChanged ? { rows: [] } : {}),
       })
       this.ready = true
       await this.load()
@@ -51,7 +61,12 @@ Page({
     this.identityEpoch = (this.identityEpoch || 0) + 1
     this.identityPending = false
     cancelList(this, 'rows')
-    this.setData({ loading: false })
+    this.setData({
+      loading: false,
+      ...(!this.data.exporting
+        ? { rows: [], ready: false, admin: false, workScope: '', ownDepartment: '' }
+        : {}),
+    })
   },
   onUnload() {
     this.visible = false
@@ -96,7 +111,15 @@ Page({
   },
   more() { return this.load(true) },
   previous() { return this.load({ pageOffset: this.data.previousOffset }) },
-  create() { wx.navigateTo({ url: '/pages/work-record-form/work-record-form?kind=' + this.data.kind }) },
+  create() {
+    if (!this.data.kind) return
+    wx.navigateTo({ url: '/pages/work-record-form/work-record-form?kind=' + this.data.kind })
+  },
+  createByKind(event) {
+    const kind = event.currentTarget.dataset.kind
+    if (!kinds[kind]) return
+    wx.navigateTo({ url: '/pages/work-record-form/work-record-form?kind=' + kind })
+  },
   async exportData() {
     if (!this.data.admin || this.data.exporting || this.data.loading) return
     this.setData({ exporting: true })

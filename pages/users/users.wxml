@@ -10,7 +10,7 @@
       <view class="page-toolbar">
         <navigator url="/pages/user-import/user-import">批量导入名单 ›</navigator>
         <view class="title">辅导员名单</view>
-        <button size="mini" class="button-mini primary" bindtap="create">新增用户</button>
+        <button size="mini" class="button-mini primary" bindtap="create" disabled="{{busy || loading}}">新增用户</button>
       </view>
       <view class="card" wx:if="{{formVisible}}" id="user-editor">
         <view class="title">{{resetting ? '重置初始密码' : editing ? '编辑辅导员' : '新增辅导员'}}</view>
@@ -40,7 +40,7 @@
           bindinput="input"
         />
         <block wx:if="{{!editing || resetting}}">
-          <input password maxlength="128" placeholder="初始密码（12—128 位）" value="{{form.initialPassword}}" data-field="initialPassword" bindinput="input" />
+          <input password maxlength="128" placeholder="初始密码（8—128 位）" value="{{form.initialPassword}}" data-field="initialPassword" bindinput="input" />
           <view class="muted">首次登录须修改初始密码；重置将撤销所有旧会话。</view>
         </block>
         <button class="primary" bindtap="save" loading="{{busy}}">
@@ -69,17 +69,27 @@
         </view>
         <view class="muted">工号：{{item.id}} · {{item.department}}</view>
         <view class="actions">
-          <button class="button-mini" size="mini" data-id="{{item.id}}" bindtap="edit">编辑</button>
-          <button class="button-mini" size="mini" data-id="{{item.id}}" bindtap="resetAccount">重置密码</button>
-          <button class="button-mini" size="mini" data-id="{{item.id}}" bindtap="toggle">
+          <button class="button-mini" size="mini" data-id="{{item.id}}" bindtap="edit" disabled="{{busy || loading}}">编辑</button>
+          <button class="button-mini" size="mini" data-id="{{item.id}}" bindtap="resetAccount" disabled="{{busy || loading}}">重置密码</button>
+          <button class="button-mini" size="mini" data-id="{{item.id}}" bindtap="toggle" disabled="{{busy || loading}}">
             {{item.enabled ? '停用' : '启用'}}
           </button>
         </view>
       </view>
-      <view class="muted" wx:if="{{!loading && !errorMessage && !users.length}}">暂无匹配用户</view>
-      <view class="muted" wx:if="{{windowed}}">当前显示第 {{displayFrom}}—{{displayTo}} 条，可返回上一页。</view>
-      <button wx:if="{{previousOffset !== null && previousOffset !== undefined}}" bindtap="previous" disabled="{{loading || busy || uploading || dirty}}">上一页</button>
-      <button wx:if="{{hasMore}}" bindtap="more" disabled="{{loading || busy || uploading || dirty}}">加载更多（{{users.length}} / {{total}}）</button>
+      <view class="empty" wx:if="{{!loading && !errorMessage && !users.length}}">暂无匹配用户</view>
+      <pagination-bar
+        windowed="{{windowed}}"
+        display-from="{{displayFrom}}"
+        display-to="{{displayTo}}"
+        total="{{total}}"
+        show-total="{{false}}"
+        has-previous="{{previousOffset !== null && previousOffset !== undefined}}"
+        has-more="{{hasMore}}"
+        loading="{{loading}}"
+        disabled="{{loading || busy || dirty}}"
+        bindprevious="previous"
+        bindmore="more"
+      ></pagination-bar>
     </view>
   </scroll-view>
 </view>

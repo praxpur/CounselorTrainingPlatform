@@ -177,6 +177,9 @@ picker {
   gap: 12rpx;
   margin-top: 16rpx;
 }
+.actions .button-mini {
+  margin: 0;
+}
 .page-toolbar {
   display: flex;
   align-items: center;
@@ -226,6 +229,7 @@ picker {
   flex-wrap: wrap;
   gap: 14rpx;
 }
+.badge,
 .review-badge {
   display: inline-block;
   min-width: 38rpx;

@@ -37,7 +37,7 @@
           已取消
         </view>
       </view>
-      <view class="muted">报名、培训经历与审核结果在此统一查看。</view>
+      <view class="muted">报名参加与自行提交的培训记录及审核结果在此统一查看。</view>
       <view class="card" wx:for="{{records}}" wx:key="id">
         <view class="record-header">
           <view class="title">{{item.title}}</view>
@@ -64,16 +64,26 @@
             data-id="{{item.id}}"
             bindtap="editExperience"
           >
-            重新提交经历
+            重新提交
           </button>
         </view>
       </view>
       <view class="empty" wx:if="{{!loading && !errorMessage && !records.length}}">
         暂无对应的培训记录
       </view>
-      <view class="muted" wx:if="{{windowed}}">当前显示第 {{displayFrom}}—{{displayTo}} 条，可返回上一页。</view>
-      <button wx:if="{{previousOffset !== null && previousOffset !== undefined}}" bindtap="previous" disabled="{{loading}}">上一页</button>
-      <button wx:if="{{hasMore}}" bindtap="more" disabled="{{loading}}">加载更多（{{records.length}} / {{total}}）</button>
+      <pagination-bar
+        windowed="{{windowed}}"
+        display-from="{{displayFrom}}"
+        display-to="{{displayTo}}"
+        total="{{total}}"
+        show-total="{{false}}"
+        has-previous="{{previousOffset !== null && previousOffset !== undefined}}"
+        has-more="{{hasMore}}"
+        loading="{{loading}}"
+        disabled="{{loading}}"
+        bindprevious="previous"
+        bindmore="more"
+      ></pagination-bar>
     </view>
   </scroll-view>
 </view>

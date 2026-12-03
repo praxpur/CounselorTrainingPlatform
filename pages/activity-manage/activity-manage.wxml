@@ -1,6 +1,6 @@
 <view class="page-shell">
   <navigation-bar title="活动管理" back="{{true}}"></navigation-bar>
-  <scroll-view scroll-y class="screen" scroll-into-view="{{scrollTarget}}">
+  <scroll-view scroll-y class="screen">
     <view class="container">
       <status-panel
         loading="{{loading}}"
@@ -44,15 +44,26 @@
             size="mini"
             data-id="{{item.id}}"
             bindtap="cancel"
+            disabled="{{cancelling || deleting}}"
           >
             取消活动
           </button>
-          <button class="button-mini" size="mini" data-id="{{item.id}}" bindtap="deleteActivity" disabled="{{deleting}}">删除活动</button>
+          <button class="button-mini" size="mini" data-id="{{item.id}}" bindtap="deleteActivity" disabled="{{deleting || cancelling}}">删除活动</button>
         </view>
       </view>
-      <view class="muted" wx:if="{{windowed}}">当前显示第 {{displayFrom}}—{{displayTo}} 条，可返回上一页。</view>
-      <button wx:if="{{previousOffset !== null && previousOffset !== undefined}}" bindtap="previous" disabled="{{loading || busy || uploading}}">上一页</button>
-      <button wx:if="{{hasMore}}" bindtap="more" disabled="{{loading || busy || uploading}}">加载更多（{{activities.length}} / {{total}}）</button>
+      <pagination-bar
+        windowed="{{windowed}}"
+        display-from="{{displayFrom}}"
+        display-to="{{displayTo}}"
+        total="{{total}}"
+        show-total="{{false}}"
+        has-previous="{{previousOffset !== null && previousOffset !== undefined}}"
+        has-more="{{hasMore}}"
+        loading="{{loading}}"
+        disabled="{{loading || deleting || cancelling}}"
+        bindprevious="previous"
+        bindmore="more"
+      ></pagination-bar>
     </view>
   </scroll-view>
 </view>

@@ -1,18 +1,15 @@
-.actions {
-  display: flex;
-  gap: 16rpx;
-  margin: 20rpx 0;
+.notification-card {
+  border-left: 6rpx solid transparent;
 }
-.actions button {
-  margin: 0;
+.notification-card.unread {
+  border-left-color: #25489c;
+  background: #f8faff;
 }
 .notice-body {
   margin: 16rpx 0;
+  color: #4d576b;
   white-space: pre-wrap;
   word-break: break-all;
-}
-.unread {
-  border-left: 6rpx solid #25489c;
 }
 .unread-dot {
   color: #25489c;

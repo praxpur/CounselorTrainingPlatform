@@ -67,6 +67,25 @@ Page({
   },
   async submit() {
     if (this.data.busy || this.data.uploading || this.data.loading || this.data.readOnly) return
+    const form = this.data.form
+    const title = String(form.title || '').trim()
+    const organizer = String(form.organizer || '').trim()
+    const occurredOn = String(form.occurredOn || '').trim()
+    const rawHours = String(form.requestedHours ?? '').trim()
+    const requestedHours = Number(rawHours)
+    const description = String(form.description || '').trim()
+    if (!title) return api.error(new Error('请填写活动名称'))
+    if (!organizer) return api.error(new Error('请填写主办方'))
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(occurredOn) || occurredOn < '2000-01-01' || occurredOn > today()) {
+      return api.error(new Error('请选择有效的参加日期（不能晚于今天）'))
+    }
+    if (!rawHours || !Number.isFinite(requestedHours) || requestedHours <= 0 || requestedHours > 60000) {
+      return api.error(new Error('请填写有效的申请学时（0—60000）'))
+    }
+    if (Math.abs(requestedHours * 100 - Math.round(requestedHours * 100)) >= 1e-7) {
+      return api.error(new Error('申请学时最多保留两位小数'))
+    }
+    if (!description) return api.error(new Error('请填写培训经历'))
     if (!this.data.proofs.length) return api.error(new Error('请至少上传一份参加证明'))
     this.setData({ busy: true })
     try {
@@ -74,8 +93,11 @@ Page({
         '/api/my/external-trainings' + (this.id ? '/' + this.id : ''),
         this.id ? 'PUT' : 'POST',
         {
-          ...this.data.form,
-          requestedHours: Number(this.data.form.requestedHours),
+          title,
+          organizer,
+          occurredOn,
+          requestedHours,
+          description,
           proofIds: this.data.proofs.map((file) => file.id),
         },
       )

@@ -33,9 +33,6 @@ Component({
         },
       })
     },
-    addPdf() {
-      return this.addFile()
-    },
     async uploadFiles(selectedFiles) {
       this.setData({ uploading: true })
       this.triggerEvent('busy', { busy: true })

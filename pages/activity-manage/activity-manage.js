@@ -1,7 +1,7 @@
 const api = require('../../utils/store')
 const { loadList } = require('../../utils/pagination')
 Page({
-  data: { loading: false, errorMessage: '', activities: [] },
+  data: { loading: false, errorMessage: '', activities: [], deleting: false, cancelling: false },
   onShow() {
     this.load()
   },
@@ -46,29 +46,34 @@ Page({
     })
   },
   cancel(e) {
+    if (this.data.cancelling || this.data.deleting) return
     const id = e.currentTarget.dataset.id
     wx.showModal({
       title: '取消活动',
       content: '取消后无法恢复，已有报名记录会保留。确定取消？',
       success: async (r) => {
-        if (!r.confirm) return
+        if (!r.confirm || this.data.cancelling || this.data.deleting) return
+        this.setData({ cancelling: true })
         try {
           await api.request('/api/admin/activities/' + id, 'DELETE')
-          this.load()
+          wx.showToast({ title: '已取消活动' })
+          await this.load()
         } catch (err) {
           api.error(err)
+        } finally {
+          this.setData({ cancelling: false })
         }
       },
     })
   },
   deleteActivity(event) {
-    if (this.data.deleting) return
+    if (this.data.deleting || this.data.cancelling) return
     const id = event.currentTarget.dataset.id
     wx.showModal({
       title: '删除活动',
       content: '删除后无法恢复。已有报名或参加记录的活动不能删除，可选择取消活动。确定删除？',
       success: async (result) => {
-        if (!result.confirm || this.data.deleting) return
+        if (!result.confirm || this.data.deleting || this.data.cancelling) return
         this.setData({ deleting: true })
         try {
           await api.request('/api/admin/activities/' + id + '/delete', 'POST')

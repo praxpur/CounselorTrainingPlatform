@@ -1,11 +1,6 @@
-.actions {
-  display: flex;
-  gap: 16rpx;
+.page-toolbar {
   flex-wrap: wrap;
-  margin-top: 20rpx;
-}
-.actions button {
-  margin: 0;
+  gap: 16rpx 20rpx;
 }
 .search {
   display: flex;

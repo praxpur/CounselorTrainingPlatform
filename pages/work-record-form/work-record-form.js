@@ -3,8 +3,13 @@ const kinds = { dormitory: '查宿', room: '查寝', class: '查课' }
 
 Page({
   data: { kind: '', title: '', occurredAt: 0, timeText: '', location: '', locationSource: 'manual', description: '', files: [], uploading: false, saving: false },
-  onLoad(options) {
-    if (!api.guard() || !kinds[options.kind]) return
+  onLoad(options = {}) {
+    if (!api.guard()) return
+    if (!kinds[options.kind]) {
+      wx.showToast({ title: '工作记录类型无效', icon: 'none' })
+      wx.navigateBack({ fail: () => wx.reLaunch({ url: '/pages/index/index' }) })
+      return
+    }
     const occurredAt = Date.now()
     this.requestId = `${occurredAt}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`
     this.setData({ kind: options.kind, title: '新建' + kinds[options.kind], occurredAt, timeText: api.time(occurredAt) })
@@ -58,11 +63,21 @@ Page({
   changeFiles(event) { this.setData({ files: event.detail.files }) },
   busy(event) { this.setData({ uploading: event.detail.busy }) },
   async submit() {
-    if (this.data.saving || this.data.uploading || this.saved) return
+    if (!kinds[this.data.kind] || this.data.saving || this.data.uploading || this.saved) return
+    const location = this.data.location.trim()
+    const description = this.data.description.trim()
+    if (!location) {
+      wx.showToast({ title: '请填写或定位工作地点', icon: 'none' })
+      return
+    }
+    if (!description) {
+      wx.showToast({ title: '请填写工作内容', icon: 'none' })
+      return
+    }
     this.locationVersion = (this.locationVersion || 0) + 1
-    this.setData({ saving: true })
+    this.setData({ saving: true, location, description })
     try {
-      await api.request('/api/work-records', 'POST', { requestId: this.requestId, kind: this.data.kind, occurredAt: this.data.occurredAt, location: this.data.location, locationSource: this.data.locationSource, description: this.data.description, proofIds: this.data.files.map((file) => file.id) })
+      await api.request('/api/work-records', 'POST', { requestId: this.requestId, kind: this.data.kind, occurredAt: this.data.occurredAt, location, locationSource: this.data.locationSource, description, proofIds: this.data.files.map((file) => file.id) })
       this.saved = true
       wx.showToast({ title: '保存成功' })
       wx.navigateBack()

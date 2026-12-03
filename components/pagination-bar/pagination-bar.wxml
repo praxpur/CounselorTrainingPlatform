@@ -1,0 +1,8 @@
+<view class="pagination-bar" wx:if="{{(showTotal && total >= 0 && displayTo > 0) || windowed || hasPrevious || hasMore}}">
+  <view wx:if="{{showTotal && total >= 0 && displayTo > 0}}" class="muted">显示第 {{displayFrom}}—{{displayTo}} 条，共 {{total}} 条</view>
+  <view wx:elif="{{windowed}}" class="muted">当前显示第 {{displayFrom}}—{{displayTo}} 条，可返回上一页。</view>
+  <view class="pagination-actions" wx:if="{{hasPrevious || hasMore}}">
+    <button wx:if="{{hasPrevious}}" bindtap="previous" disabled="{{loading || disabled}}">上一页</button>
+    <button wx:if="{{hasMore}}" bindtap="more" disabled="{{loading || disabled}}">加载更多</button>
+  </view>
+</view>

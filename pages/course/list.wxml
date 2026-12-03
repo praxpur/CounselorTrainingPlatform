@@ -2,17 +2,17 @@
   <navigation-bar title="活动中心"></navigation-bar>
   <scroll-view scroll-y class="screen">
     <view class="container">
-      <navigator url="/pages/record/record" class="card">活动记录 ›</navigator>
+      <navigator url="/pages/record/record" class="card">我的培训记录 ›</navigator>
       <navigator url="/pages/my-hours/my-hours" class="card">我的年度学时 ›</navigator>
+      <navigator class="card" wx:if="{{isCounselor}}" url="/pages/self-training/self-training">
+        <view class="title">提交自行参加的活动 ›</view>
+        <view class="muted">平台之外的培训，可上传参加证明并申请学时。</view>
+      </navigator>
       <status-panel
         loading="{{loading}}"
         error-message="{{errorMessage}}"
         bindretry="load"
       ></status-panel>
-      <navigator class="card" wx:if="{{isCounselor}}" url="/pages/self-training/self-training">
-        <view class="title">提交自行参加的活动 ›</view>
-        <view class="muted">平台之外的培训，可上传参加证明并申请学时。</view>
-      </navigator>
       <picker
         class="activity-year"
         mode="selector"
@@ -31,12 +31,22 @@
         </view>
         <view class="muted">{{item.activityState}} · {{item.registrationText}}</view>
       </view>
-      <view class="muted" wx:if="{{!loading && !errorMessage && !activities.length}}">
+      <view class="empty" wx:if="{{!loading && !errorMessage && !activities.length}}">
         所选年度暂无活动
       </view>
-      <view class="muted" wx:if="{{windowed}}">当前显示第 {{displayFrom}}—{{displayTo}} 条，可返回上一页。</view>
-      <button wx:if="{{previousOffset !== null && previousOffset !== undefined}}" bindtap="previous" disabled="{{loading || busy || uploading}}">上一页</button>
-      <button wx:if="{{hasMore}}" bindtap="more" disabled="{{loading || busy || uploading}}">加载更多（{{activities.length}} / {{total}}）</button>
+      <pagination-bar
+        windowed="{{windowed}}"
+        display-from="{{displayFrom}}"
+        display-to="{{displayTo}}"
+        total="{{total}}"
+        show-total="{{false}}"
+        has-previous="{{previousOffset !== null && previousOffset !== undefined}}"
+        has-more="{{hasMore}}"
+        loading="{{loading}}"
+        disabled="{{loading}}"
+        bindprevious="previous"
+        bindmore="more"
+      ></pagination-bar>
     </view>
   </scroll-view>
 </view>

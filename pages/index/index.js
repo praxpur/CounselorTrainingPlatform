@@ -13,16 +13,16 @@ Page({
     this.pageVisible = true
     this.stopReviewTimer()
     if (!api.guard()) return
-    this.setData({ loading: true, errorMessage: '', user: null, activities: [] })
+    this.setData({ loading: !this.data.user, errorMessage: '' })
     try {
       const user = await api.request('/api/me')
       if (!this.pageVisible || this.requestId !== requestId) return
       if (user.role === 'admin') {
         wx.hideTabBar({ animation: false })
-        this.setData({ user, loading: false })
-        const refreshed = await this.refreshReviewCount()
+        this.setData({ user, activities: [], loading: false })
+        const refreshed = await this.refreshReviewCount(requestId)
         if (refreshed && this.pageVisible && this.requestId === requestId)
-          this.reviewTimer = setInterval(() => this.refreshReviewCount(), 30000)
+          this.reviewTimer = setInterval(() => this.refreshReviewCount(requestId), 30000)
       } else {
         wx.showTabBar({ animation: false })
         this.setData({ user })
@@ -51,15 +51,16 @@ Page({
     if (this.reviewTimer) clearInterval(this.reviewTimer)
     this.reviewTimer = null
   },
-  async refreshReviewCount() {
+  async refreshReviewCount(requestId = this.requestId) {
+    if (!this.pageVisible || this.requestId !== requestId) return false
     try {
       const result = await api.request('/api/admin/review-count')
+      if (!this.pageVisible || this.requestId !== requestId) return false
       this.setData({ pendingCount: result.pendingCount })
       return true
     } catch (error) {
+      if (!this.pageVisible || this.requestId !== requestId) return false
       this.stopReviewTimer()
-      api.error(error)
-      this.setData({ errorMessage: error.message })
       return false
     }
   },

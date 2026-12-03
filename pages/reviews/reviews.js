@@ -65,7 +65,24 @@ Page({
       note = this.data.notes[id] || ''
     const record = this.data.records.find((value) => value.id === id)
     if (!record) return
-    const creditHours = Number(this.data.hours[id] ?? record.requestedHours)
+    let creditHours
+    if (record.external && status === 'approved') {
+      const raw = this.data.hours[id]
+      if (raw !== undefined && String(raw).trim() === '') {
+        api.error(new Error('请填写有效的认定学时（0—60000）'))
+        return
+      }
+      creditHours = raw === undefined ? record.requestedHours : Number(String(raw).trim())
+      if (
+        !Number.isFinite(creditHours) ||
+        creditHours <= 0 ||
+        creditHours > 60000 ||
+        Math.abs(creditHours * 100 - Math.round(creditHours * 100)) >= 1e-7
+      ) {
+        api.error(new Error('请填写有效的认定学时（0—60000，最多两位小数）'))
+        return
+      }
+    }
     if (status === 'rejected' && !note.trim()) {
       wx.showToast({ title: '请填写驳回原因', icon: 'none' })
       return

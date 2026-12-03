@@ -53,6 +53,7 @@
   "requiredPrivateInfos": ["getLocation", "chooseLocation"],
   "usingComponents": {
     "notification-entry": "/components/notification-entry/notification-entry",
+    "pagination-bar": "/components/pagination-bar/pagination-bar",
     "status-panel": "/components/status-panel/status-panel"
   },
   "renderer": "webview",

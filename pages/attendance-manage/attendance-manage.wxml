@@ -2,7 +2,7 @@
   <navigation-bar title="签到与签退管理" back="{{true}}"></navigation-bar>
   <scroll-view scroll-y class="screen">
     <view class="container">
-      <status-panel loading="{{loading}}" error-message="{{errorMessage}}" bindretry="load"></status-panel>
+      <status-panel loading="{{loading}}" error-message="{{errorMessage}}" bindretry="refresh"></status-panel>
       <view class="card">
         <picker range="{{phases}}" value="{{phaseIndex}}" data-field="phaseIndex" bindchange="input"><view class="line">类型：{{phases[phaseIndex]}} ›</view></picker>
         <picker range="{{methods}}" value="{{methodIndex}}" data-field="methodIndex" bindchange="input"><view class="line">验证方式：{{methods[methodIndex]}} ›</view></picker>
@@ -27,15 +27,25 @@
         <button wx:if="{{item.active}}" data-phase="{{item.phase}}" bindtap="close" disabled="{{busy}}">立即关闭</button>
       </view>
       <view class="section-title">现场记录（学时仍需确认参加）</view>
-      <button bindtap="load" disabled="{{loading}}">刷新记录</button>
+      <button bindtap="refresh" disabled="{{loading}}">刷新记录</button>
       <view class="card" wx:for="{{records}}" wx:key="index">
         <view>{{item.name}} · {{item.userId}} · {{item.phaseLabel}}</view>
         <view class="muted">{{item.department}} · {{item.timeText}}</view>
         <view class="muted" wx:if="{{item.distance !== null}}">距中心 {{item.distance}} 米 · 定位精度 {{item.accuracy}} 米</view>
       </view>
-      <view class="muted" wx:if="{{windowed}}">当前显示第 {{displayFrom}}—{{displayTo}} 条，可返回上一页。</view>
-      <button wx:if="{{previousOffset !== null && previousOffset !== undefined}}" bindtap="previous" disabled="{{loading || busy || uploading}}">上一页</button>
-      <button wx:if="{{hasMore}}" bindtap="more" disabled="{{loading || busy || uploading}}">加载更早现场记录</button>
+      <pagination-bar
+        windowed="{{windowed}}"
+        display-from="{{displayFrom}}"
+        display-to="{{displayTo}}"
+        total="{{total}}"
+        show-total="{{false}}"
+        has-previous="{{previousOffset !== null && previousOffset !== undefined}}"
+        has-more="{{hasMore}}"
+        loading="{{loading}}"
+        disabled="{{loading || busy}}"
+        bindprevious="previous"
+        bindmore="more"
+      ></pagination-bar>
     </view>
   </scroll-view>
 </view>

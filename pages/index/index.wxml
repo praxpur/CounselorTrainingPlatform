@@ -10,9 +10,8 @@
         error-message="{{errorMessage}}"
         bindretry="onShow"
       ></status-panel>
-      <block wx:if="{{!loading && user && user.role === 'admin'}}">
+      <block wx:if="{{user && user.role === 'admin'}}">
         <notification-entry></notification-entry>
-        <navigator url="/pages/password/password" class="card">修改密码 ›</navigator>
         <school-brand title="管理工作台"></school-brand>
         <view class="campus-hero admin-campus">
           <image
@@ -26,7 +25,7 @@
         <view class="section-title">日常工作</view>
         <view class="admin-menu">
           <navigator class="admin-item" url="/pages/work-records/work-records">
-            <view class="admin-icon blue"><image class="admin-icon-image" src="/assets/tabbar/record-active.png" mode="aspectFit"></image></view>
+            <view class="entry-icon admin-icon blue"><image src="/assets/tabbar/record-active.png" mode="aspectFit"></image></view>
             <view class="admin-content"><view class="title">日常工作记录</view><view class="muted">查看查宿、查寝和查课记录</view></view>
             <view class="arrow">›</view>
           </navigator>
@@ -34,9 +33,8 @@
         <view class="section-title">辅导员活动管理</view>
         <view class="admin-menu">
           <navigator class="admin-item" url="/pages/activity-manage/activity-manage">
-            <view class="admin-icon blue">
+            <view class="entry-icon admin-icon blue">
               <image
-                class="admin-icon-image"
                 src="/assets/admin/activities.png"
                 mode="aspectFit"
               ></image>
@@ -48,9 +46,8 @@
             <view class="arrow">›</view>
           </navigator>
           <navigator class="admin-item" url="/pages/stastic/static">
-            <view class="admin-icon orange">
+            <view class="entry-icon admin-icon orange">
               <image
-                class="admin-icon-image"
                 src="/assets/admin/static.png"
                 mode="aspectFit"
               ></image>
@@ -62,9 +59,8 @@
             <view class="arrow">›</view>
           </navigator>
           <navigator class="admin-item" url="/pages/reviews/reviews">
-            <view class="admin-icon purple">
+            <view class="entry-icon admin-icon purple">
               <image
-                class="admin-icon-image"
                 src="/assets/admin/reviews.png"
                 mode="aspectFit"
               ></image>
@@ -82,9 +78,8 @@
         <view class="section-title">系统管理</view>
         <view class="admin-menu">
           <navigator class="admin-item" url="/pages/users/users">
-            <view class="admin-icon green">
+            <view class="entry-icon admin-icon green">
               <image
-                class="admin-icon-image"
                 src="/assets/admin/users.png"
                 mode="aspectFit"
               ></image>
@@ -95,11 +90,24 @@
             </view>
             <view class="arrow">›</view>
           </navigator>
+          <navigator class="admin-item" url="/pages/password/password">
+            <view class="entry-icon admin-icon blue">
+              <image
+                src="/assets/tabbar/profile-active.png"
+                mode="aspectFit"
+              ></image>
+            </view>
+            <view class="admin-content">
+              <view class="title">修改密码</view>
+              <view class="muted">更新当前管理员登录密码</view>
+            </view>
+            <view class="arrow">›</view>
+          </navigator>
         </view>
         <button class="logout" bindtap="logout">退出登录</button>
         <view class="school-footer">济南大学学生工作处</view>
       </block>
-      <block wx:elif="{{!loading && user}}">
+      <block wx:elif="{{user}}">
         <notification-entry></notification-entry>
         <school-brand></school-brand>
         <view class="campus-hero home-campus">
@@ -113,10 +121,10 @@
         <view class="heading">您好，{{user.name}}</view>
         <view class="muted">{{user.department}} · 辅导员</view>
         <view class="work-grid">
-          <navigator class="work-entry" url="/pages/work-records/work-records?kind=dormitory"><view class="work-icon work-icon-blue"><image src="/assets/tabbar/home-active.png" mode="aspectFit"></image></view><view class="work-entry-title">查宿 <text class="work-arrow">›</text></view><view class="work-entry-hint">记录走访情况</view></navigator>
-          <navigator class="work-entry" url="/pages/work-records/work-records?kind=room"><view class="work-icon work-icon-green"><image src="/assets/tabbar/record-active.png" mode="aspectFit"></image></view><view class="work-entry-title">查寝 <text class="work-arrow">›</text></view><view class="work-entry-hint">记录查寝情况</view></navigator>
-          <navigator class="work-entry" url="/pages/work-records/work-records?kind=class"><view class="work-icon work-icon-orange"><image src="/assets/admin/participation.png" mode="aspectFit"></image></view><view class="work-entry-title">查课 <text class="work-arrow">›</text></view><view class="work-entry-hint">记录课堂情况</view></navigator>
-          <navigator class="work-entry" url="/pages/course/list"><view class="work-icon work-icon-purple"><image src="/assets/admin/activities.png" mode="aspectFit"></image></view><view class="work-entry-title">辅导员活动 <text class="work-arrow">›</text></view><view class="work-entry-hint">报名与培训记录</view></navigator>
+          <navigator class="work-entry" url="/pages/work-records/work-records?kind=dormitory"><view class="entry-icon work-icon blue"><image src="/assets/tabbar/home-active.png" mode="aspectFit"></image></view><view class="work-entry-title">查宿 <text class="work-arrow">›</text></view><view class="work-entry-hint">记录走访情况</view></navigator>
+          <navigator class="work-entry" url="/pages/work-records/work-records?kind=room"><view class="entry-icon work-icon green"><image src="/assets/tabbar/record-active.png" mode="aspectFit"></image></view><view class="work-entry-title">查寝 <text class="work-arrow">›</text></view><view class="work-entry-hint">记录查寝情况</view></navigator>
+          <navigator class="work-entry" url="/pages/work-records/work-records?kind=class"><view class="entry-icon work-icon orange"><image src="/assets/admin/participation.png" mode="aspectFit"></image></view><view class="work-entry-title">查课 <text class="work-arrow">›</text></view><view class="work-entry-hint">记录课堂情况</view></navigator>
+          <navigator class="work-entry" url="/pages/course/list"><view class="entry-icon work-icon purple"><image src="/assets/admin/activities.png" mode="aspectFit"></image></view><view class="work-entry-title">辅导员活动 <text class="work-arrow">›</text></view><view class="work-entry-hint">报名与培训记录</view></navigator>
         </view>
         <view class="row">
           <view class="section-title">辅导员活动</view>

@@ -1,40 +1,42 @@
 <view class="page-shell">
   <navigation-bar title="活动详情" back="{{true}}"></navigation-bar>
   <scroll-view scroll-y class="screen">
-    <status-panel
-      loading="{{loading}}"
-      error-message="{{errorMessage}}"
-      bindretry="load"
-    ></status-panel>
-    <view class="container" wx:if="{{activity}}">
-      <view class="card">
-        <view class="heading">{{activity.title}}</view>
-        <view class="line">时间：{{activity.startsText}} 至 {{activity.endsText}}</view>
-        <view class="line">地点：{{activity.locationText}}</view>
-        <view class="line">活动学时：{{activity.creditHours}} 学时</view>
-        <view class="line">签到：{{activity.attendanceEnabled ? '需要签到' : '无需签到'}}</view>
-        <view class="line">报名：{{activity.registeredCount}} / {{activity.capacityText}}</view>
-        <view class="line">
-          状态：{{activity.status === 'cancelled' ? '已取消' : activity.confirmedAt ? '已确认参加' :
-          activity.withdrawnAt ? '已取消报名' : activity.registered ? '已报名' : '未报名'}}
+    <view class="container">
+      <status-panel
+        loading="{{loading}}"
+        error-message="{{errorMessage}}"
+        bindretry="load"
+      ></status-panel>
+      <block wx:if="{{activity}}">
+        <view class="card">
+          <view class="heading">{{activity.title}}</view>
+          <view class="line">时间：{{activity.startsText}} 至 {{activity.endsText}}</view>
+          <view class="line">地点：{{activity.locationText}}</view>
+          <view class="line">活动学时：{{activity.creditHours}} 学时</view>
+          <view class="line">签到：{{activity.attendanceEnabled ? '需要签到' : '无需签到'}}</view>
+          <view class="line">报名：{{activity.registeredCount}} / {{activity.capacityText}}</view>
+          <view class="line">
+            状态：{{activity.status === 'cancelled' ? '已取消' : activity.confirmedAt ? '已确认参加' :
+            activity.withdrawnAt ? '已取消报名' : activity.registered ? '已报名' : '未报名'}}
+          </view>
         </view>
-      </view>
-      <view class="card">
-        <view class="title">活动介绍</view>
-        <view class="line">{{activity.description || '暂无介绍'}}</view>
-      </view>
-      <navigator wx:if="{{activity.attendanceEnabled && activity.registered && activity.status !== 'cancelled'}}" class="card" url="/pages/attendance/attendance?id={{activity.id}}">活动签到 / 签退 ›</navigator>
-      <button
-        class="primary"
-        disabled="{{!activity.canRegister || busy}}"
-        loading="{{busy}}"
-        bindtap="register"
-      >
-        {{activity.registered ? '已报名' : activity.canRegister ? '报名参加' :
-        activity.registrationText}}
-      </button>
-      <button wx:if="{{activity.canWithdraw}}" bindtap="withdraw" disabled="{{busy || loading}}">取消报名</button>
-      <view class="muted" wx:if="{{activity.registered}}">活动开始前可取消报名；开始后不可自主取消。</view>
+        <view class="card">
+          <view class="title">活动介绍</view>
+          <view class="line">{{activity.description || '暂无介绍'}}</view>
+        </view>
+        <navigator wx:if="{{activity.attendanceEnabled && activity.registered && activity.status !== 'cancelled'}}" class="card" url="/pages/attendance/attendance?id={{activity.id}}">活动签到 / 签退 ›</navigator>
+        <button
+          class="primary"
+          disabled="{{!activity.canRegister || busy}}"
+          loading="{{busy}}"
+          bindtap="register"
+        >
+          {{activity.registered ? '已报名' : activity.canRegister ? '报名参加' :
+          activity.registrationText}}
+        </button>
+        <button wx:if="{{activity.canWithdraw}}" bindtap="withdraw" disabled="{{busy || loading}}">取消报名</button>
+        <view class="muted" wx:if="{{activity.registered}}">活动开始前可取消报名；开始后不可自主取消。</view>
+      </block>
     </view>
   </scroll-view>
 </view>

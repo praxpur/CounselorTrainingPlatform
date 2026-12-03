@@ -26,7 +26,7 @@ function validateRows(rows, allowAdmins = false) {
     )
       fail(
         400,
-        '名单第 ' + (index + 1) + ' 行工号、姓名、部门、角色或初始密码无效（密码须为 12—128 位）',
+        '名单第 ' + (index + 1) + ' 行工号、姓名、部门、角色或初始密码无效（密码须为 8—128 位）',
       )
     if (seen.has(id)) fail(400, '名单包含重复工号：' + id)
     seen.add(id)

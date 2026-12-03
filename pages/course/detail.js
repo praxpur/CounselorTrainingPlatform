@@ -9,14 +9,20 @@ Page({
   },
   async load() {
     if (!api.guard()) return
-    this.setData({ loading: true, errorMessage: '', activity: null })
+    const epoch = (this.requestId || 0) + 1
+    this.requestId = epoch
+    const initial = !this.data.activity || Boolean(this.data.errorMessage)
+    this.setData({ errorMessage: '', ...(initial ? { loading: true, activity: null } : {}) })
     try {
-      this.setData({ activity: api.format(await api.request('/api/activities/' + this.id)) })
+      const activity = api.format(await api.request('/api/activities/' + this.id))
+      if (this.requestId === epoch) this.setData({ activity })
     } catch (e) {
-      this.setData({ errorMessage: e.message })
-      api.error(e)
+      if (this.requestId === epoch) {
+        this.setData({ errorMessage: e.message })
+        api.error(e)
+      }
     } finally {
-      this.setData({ loading: false })
+      if (this.requestId === epoch && this.data.loading) this.setData({ loading: false })
     }
   },
   async register() {

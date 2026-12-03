@@ -316,7 +316,7 @@ test('相册多图、管理员页面与辅导员培训业务前端联动回归',
     trainFiles.addPhotos()
     await pendingAsync
     messageFilesToReturn = [{ path: 'proof.pdf', name: 'proof.pdf', size: pdfBytes.length }]
-    trainFiles.addPdf()
+    trainFiles.addFile()
     assert.equal(lastChooseMessageFileOptions.type, 'all')
     assert.equal(lastChooseMessageFileOptions.extension, undefined)
     await pendingAsync

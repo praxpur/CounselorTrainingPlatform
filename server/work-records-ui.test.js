@@ -152,9 +152,7 @@ test('取消选择材料不报错，系统无法打开选择器时提示重试�
   assert.equal(fileCalls[0].extension, undefined)
   callback({ errMsg: 'chooseMessageFile:fail unavailable' })
   assert.match(errors[1], /文件选择/)
-  component.addPdf()
-  assert.equal(fileCalls[1].type, 'all')
-  assert.equal(fileCalls[1].extension, undefined)
+  assert.equal(component.addPdf, undefined)
 })
 
 test('store.openProof 按材料类型打开对应文档类型，工作记录页 exportData 控制导出并发与状态', async () => {
@@ -384,4 +382,150 @@ test('旧会话的失败响应不会清除新登录会话', async () => {
   callbacks[0]({ statusCode: 401, data: {} })
   await currentRequest
   assert.equal(token, '')
+})
+
+test('密码长度 8—128 前后端校验及提示文案一致', async () => {
+  const { encodePassword } = require('./auth')
+  const { validateRows } = require('./roster')
+  await assert.rejects(() => encodePassword('1234567'), /8—128/)
+  assert.throws(
+    () => validateRows([{ id: 'u1', name: '甲', department: '一院', initialPassword: '1234567' }]),
+    /8—128/,
+  )
+  assert.equal(
+    validateRows([{ id: 'u1', name: '甲', department: '一院', initialPassword: '12345678' }]).length,
+    1,
+  )
+
+  for (const [file, pattern] of [
+    ['../pages/password/password.wxml', /8—128 位/],
+    ['../pages/users/users.wxml', /8—128 位/],
+    ['../pages/user-import/user-import.wxml', /至少 8 位/],
+  ]) {
+    const wxml = fs.readFileSync(path.join(__dirname, file), 'utf8')
+    assert.match(wxml, pattern)
+    assert.doesNotMatch(wxml, /12—128|至少 12 位/)
+  }
+
+  const loginWxml = fs.readFileSync(path.join(__dirname, '../pages/login/login.wxml'), 'utf8')
+  assert.match(loginWxml, /value="\{\{id\}\}"/)
+})
+
+test('reviews.js 审核认定学时校验与 work-record-form / self-training 表单校验拦截', async () => {
+  // 1. reviews.js 认定学时校验
+  const reviewErrors = []
+  let modalCount = 0
+  let postedBody = null
+  const reviewApi = {
+    error: (err) => reviewErrors.push(err.message),
+    request: async (_url, _method, body) => { postedBody = body; return {} },
+  }
+  const reviewWx = {
+    showToast: () => {},
+    showModal: (opts) => {
+      modalCount++
+      opts.success && opts.success({ confirm: true })
+    },
+  }
+  let reviewDef
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../pages/reviews/reviews.js'), 'utf8'), {
+    require: (m) => m.includes('pagination') ? { loadList: async () => {} } : reviewApi,
+    wx: reviewWx,
+    Page: (v) => { reviewDef = v },
+    Number, String, Math, JSON,
+  })
+  const reviewPage = { ...reviewDef, data: { ...reviewDef.data }, setData(u) { Object.assign(this.data, u) } }
+  reviewPage.setData({
+    records: [{ id: 'external:1', reviewId: 1, external: true, requestedHours: 2 }],
+  })
+  for (const bad of ['', '   ', 'abc', '0', '-1', '60001', '1.234']) {
+    reviewPage.inputHours({ currentTarget: { dataset: { id: 'external:1' } }, detail: { value: bad } })
+    reviewPage.review({ currentTarget: { dataset: { id: 'external:1', status: 'approved' } } })
+  }
+  assert.equal(modalCount, 0)
+  assert.equal(reviewErrors.length, 7)
+
+  reviewPage.inputHours({ currentTarget: { dataset: { id: 'external:1' } }, detail: { value: '2.5' } })
+  reviewPage.review({ currentTarget: { dataset: { id: 'external:1', status: 'approved' } } })
+  await new Promise((r) => setTimeout(r, 0))
+  assert.equal(modalCount, 1)
+  assert.equal(postedBody.creditHours, 2.5)
+
+  // 2. work-record-form 无效类型与空白字段校验
+  const formToasts = []
+  let backCount = 0
+  let formRequests = 0
+  const formApi = {
+    guard: () => true,
+    time: () => '2026-11-27 10:00',
+    error: (err) => { throw err },
+    request: async () => { formRequests++; return { id: 1 } },
+  }
+  const formWx = {
+    getLocation: () => {},
+    showToast: ({ title }) => formToasts.push(title),
+    navigateBack: () => { backCount++ },
+    reLaunch: () => {},
+  }
+  const badKindPage = loadPage('pages/work-record-form/work-record-form.js', formApi, formWx)
+  badKindPage.onLoad({ kind: 'unknown' })
+  assert.equal(backCount, 1)
+  assert.match(formToasts[0], /无效/)
+  await badKindPage.submit()
+  assert.equal(formRequests, 0)
+
+  const validForm = loadPage('pages/work-record-form/work-record-form.js', formApi, formWx)
+  validForm.onLoad({ kind: 'room' })
+  validForm.inputLocation({ detail: { value: '   ' } })
+  validForm.inputDescription({ detail: { value: '内容' } })
+  await validForm.submit()
+  assert.equal(formRequests, 0)
+  assert.match(formToasts.at(-1), /地点/)
+
+  validForm.inputLocation({ detail: { value: '1号楼' } })
+  validForm.inputDescription({ detail: { value: '   ' } })
+  await validForm.submit()
+  assert.equal(formRequests, 0)
+  assert.match(formToasts.at(-1), /工作内容/)
+
+  // 3. self-training 字段校验与 pagination-bar 组件事件触发
+  const selfErrors = []
+  let selfRequests = 0
+  const selfApi = {
+    guard: () => true,
+    error: (err) => selfErrors.push(err.message),
+    request: async () => { selfRequests++; return { id: 1 } },
+  }
+  let selfDef
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../pages/self-training/self-training.js'), 'utf8'), {
+    require: () => selfApi,
+    wx: { showToast: () => {} },
+    Page: (v) => { selfDef = v },
+    Date, Number, String, Math,
+  })
+  const selfPage = {
+    ...selfDef,
+    data: JSON.parse(JSON.stringify(selfDef.data)),
+    setData(u) {
+      for (const [k, v] of Object.entries(u)) {
+        if (k.startsWith('form.')) this.data.form[k.slice(5)] = v
+        else this.data[k] = v
+      }
+    },
+  }
+  await selfPage.submit()
+  assert.equal(selfRequests, 0)
+  assert.match(selfErrors[0], /活动名称/)
+
+  let barDef
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../components/pagination-bar/pagination-bar.js'), 'utf8'), {
+    Component: (v) => { barDef = v },
+  })
+  const triggered = []
+  const bar = { ...barDef.methods, triggerEvent: (name) => triggered.push(name) }
+  bar.previous()
+  bar.more()
+  assert.deepEqual(triggered, ['previous', 'more'])
+  assert.equal(barDef.properties.showTotal.value, false)
+  assert.equal(barDef.properties.hasPrevious.value, false)
 })

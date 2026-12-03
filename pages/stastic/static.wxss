@@ -106,11 +106,3 @@
   padding: 6rpx 12rpx;
   font-size: 24rpx;
 }
-.statistics-pages {
-  display: flex;
-  gap: 16rpx;
-  margin-top: 24rpx;
-}
-.statistics-pages button {
-  flex: 1;
-}

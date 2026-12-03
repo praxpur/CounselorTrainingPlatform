@@ -15,7 +15,7 @@
         <view class="title">登录学工日志</view>
         <view class="muted">查看培训活动，记录成长历程</view>
         <view class="field-label">工号</view>
-        <input maxlength="40" placeholder="请输入学校导入的工号" data-field="id" bindinput="input" />
+        <input maxlength="40" value="{{id}}" placeholder="请输入学校导入的工号" data-field="id" bindinput="input" />
         <view class="field-label">密码</view>
         <input password maxlength="128" value="{{password}}" placeholder="请输入密码" data-field="password" bindinput="input" />
         <button

@@ -52,6 +52,10 @@ Page({
       },
     })
   },
+  refresh() {
+    if (this.data.loading) return
+    return this.load()
+  },
   previous() {
     return this.load({ pageOffset: this.data.previousOffset })
   },

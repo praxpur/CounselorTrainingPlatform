@@ -53,10 +53,7 @@ Page({
     if (this.data.exporting || this.data.loading || !this.data.report) return
     this.setData({ exporting: true })
     try {
-      await api.exportExcel(
-        '/api/my/exports/annual?year=' + this.data.year,
-        this.data.year + '-我的年度学时.xlsx',
-      )
+      await api.exportExcel('/api/my/exports/annual?year=' + this.data.year)
     } catch (error) {
       api.error(error)
     } finally {

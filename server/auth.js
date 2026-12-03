@@ -21,7 +21,7 @@ function validPassword(value) {
   return typeof value === 'string' && value.length >= 8 && value.length <= 128
 }
 async function encodePassword(password) {
-  if (!validPassword(password)) fail(400, '密码须为 12—128 个字符')
+  if (!validPassword(password)) fail(400, '密码须为 8—128 个字符')
   const salt = crypto.randomBytes(16).toString('hex')
   const key = await derive(password, salt)
   return 'scrypt$' + salt + '$' + key.toString('hex')

@@ -34,6 +34,10 @@ Page({
       }),
     })
   },
+  refresh() {
+    if (this.data.busy || this.data.loading) return
+    return this.load()
+  },
   more() {
     if (!this.data.busy) return this.load(true)
   },

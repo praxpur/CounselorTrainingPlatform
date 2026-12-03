@@ -31,35 +31,49 @@
             data-id="{{item.id}}"
             bindinput="input"
           />
-          <button
-            class="button-mini"
-            size="mini"
-            data-id="{{item.id}}"
-            data-status="approved"
-            bindtap="review"
-          >
-            通过
-          </button>
-          <button
-            class="button-mini"
-            size="mini"
-            data-id="{{item.id}}"
-            data-status="rejected"
-            bindtap="review"
-          >
-            驳回
-          </button>
+          <view class="actions">
+            <button
+              class="button-mini primary"
+              size="mini"
+              data-id="{{item.id}}"
+              data-status="approved"
+              bindtap="review"
+              disabled="{{busy}}"
+            >
+              通过
+            </button>
+            <button
+              class="button-mini"
+              size="mini"
+              data-id="{{item.id}}"
+              data-status="rejected"
+              bindtap="review"
+              disabled="{{busy}}"
+            >
+              驳回
+            </button>
+          </view>
         </block>
         <view wx:else class="muted">
           {{item.status === 'approved' ? '已通过' : '已驳回'}}　{{item.reviewNote}}
         </view>
       </view>
-      <view class="muted" wx:if="{{!loading && !errorMessage && !records.length}}">
+      <view class="empty" wx:if="{{!loading && !errorMessage && !records.length}}">
         {{showAll ? '暂无培训经历' : '暂无待审批记录'}}
       </view>
-      <view class="muted" wx:if="{{windowed}}">当前显示第 {{displayFrom}}—{{displayTo}} 条，可返回上一页。</view>
-      <button wx:if="{{previousOffset !== null && previousOffset !== undefined}}" bindtap="previous" disabled="{{loading || busy || uploading}}">上一页</button>
-      <button wx:if="{{hasMore}}" bindtap="more" disabled="{{loading || busy || uploading}}">加载更多审核记录</button>
+      <pagination-bar
+        windowed="{{windowed}}"
+        display-from="{{displayFrom}}"
+        display-to="{{displayTo}}"
+        total="{{total}}"
+        show-total="{{false}}"
+        has-previous="{{previousOffset !== null && previousOffset !== undefined}}"
+        has-more="{{hasMore}}"
+        loading="{{loading}}"
+        disabled="{{loading || busy}}"
+        bindprevious="previous"
+        bindmore="more"
+      ></pagination-bar>
     </view>
   </scroll-view>
 </view>

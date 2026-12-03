@@ -5,7 +5,7 @@
       <status-panel loading="{{loading}}" error-message="{{errorMessage}}" bindretry="load"></status-panel>
       <view class="card">
         <view class="title">{{editing ? statusLabel : '提交平台之外的培训活动'}}</view>
-        <view class="muted">管理员审核后认定学时。同一活动请勿重复提交；平台已发布的活动请从活动记录提交经历。</view>
+        <view class="muted">管理员审核后认定学时，同一活动请勿重复提交。</view>
         <view class="field-label">活动名称</view>
         <input maxlength="100" value="{{form.title}}" disabled="{{readOnly}}" data-field="title" bindinput="input" />
         <view class="field-label">主办方</view>
